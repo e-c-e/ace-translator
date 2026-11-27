@@ -53,7 +53,8 @@
     "showKnowledge": "Pronunciation & context",
     "hideKnowledge": "Hide explanation",
     "aiKnowledgeNote": "AI-generated reference; not based on live web search.",
-    "knowledgeLoading": "Gathering pronunciation and meaning…"
+    "knowledgeLoading": "Gathering pronunciation and meaning…",
+    "knowledgeLangAuto": "Follow UI"
   },
   "settings": {
     "title": "Settings",

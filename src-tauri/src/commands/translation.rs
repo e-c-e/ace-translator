@@ -9,6 +9,7 @@ use crate::services::encryption::decrypt_api_key;
 use crate::services::speech::{self, SpeechProviderConfig};
 use crate::AppState;
 use futures::future::{AbortHandle, Abortable, Aborted};
+use futures::StreamExt;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -336,7 +337,7 @@ async fn request_knowledge_explanation(
     let response = if config.provider_name == "claude" {
         let payload = json!({
             "model": config.model,
-            "max_tokens": 700,
+            "max_tokens": 600,
             "system": crate::config::prompts::KNOWLEDGE_SYSTEM_PROMPT,
             "messages": [{ "role": "user", "content": user_prompt }]
         });
@@ -408,6 +409,172 @@ async fn request_knowledge_explanation(
     .ok_or_else(|| "服务商未返回知识解读内容".to_string())?;
 
     Ok(explanation.to_string())
+}
+
+/// 流式知识解读：边生成边推送，降低首字延迟
+#[tauri::command]
+pub async fn explain_translation_stream(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    text: String,
+    translation: String,
+    source_lang: String,
+    target_lang: String,
+    explanation_lang: String,
+    request_id: u64,
+) -> Result<(), String> {
+    if text.trim().is_empty() || translation.trim().is_empty() {
+        return Err(error_codes::with_code(
+            error_codes::EMPTY_TEXT,
+            "原文和译文不能为空",
+        ));
+    }
+
+    let config = get_active_provider(&state.db).await?;
+    if !provider_can_translate(&config) {
+        return Err(error_codes::with_code(
+            error_codes::INVALID_PROVIDER_CONFIG,
+            "当前启用服务商缺少可用 API Key，无法生成知识解读",
+        ));
+    }
+
+    let is_claude = config.provider_name == "claude";
+    let is_ollama = config.provider_name == "ollama";
+    let user_prompt = crate::config::prompts::build_knowledge_user_prompt(
+        &source_lang,
+        &target_lang,
+        &explanation_lang,
+        &text,
+        &translation,
+    );
+
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(if is_ollama { 90 } else { 60 }))
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let request = if is_claude {
+        let payload = json!({
+            "model": config.model,
+            "max_tokens": 600,
+            "stream": true,
+            "system": crate::config::prompts::KNOWLEDGE_SYSTEM_PROMPT,
+            "messages": [{ "role": "user", "content": user_prompt }]
+        });
+        client
+            .post("https://api.anthropic.com/v1/messages")
+            .header("x-api-key", &config.api_key)
+            .header("anthropic-version", "2023-06-01")
+            .json(&payload)
+    } else {
+        let base_url = config
+            .base_url
+            .as_deref()
+            .ok_or_else(|| "当前服务商未配置 API 地址".to_string())?;
+        let endpoint = if is_ollama {
+            base_url.trim_end_matches('/').to_string()
+        } else {
+            normalize_chat_completions_url(base_url)
+        };
+        let mut payload = json!({
+            "model": config.model,
+            "messages": [
+                { "role": "system", "content": crate::config::prompts::KNOWLEDGE_SYSTEM_PROMPT },
+                { "role": "user", "content": user_prompt }
+            ],
+            "stream": true
+        });
+        if config.provider_name == "zhipu" {
+            payload["thinking"] = json!({ "type": "disabled" });
+        }
+
+        let mut req = client.post(endpoint).json(&payload);
+        if !is_ollama {
+            req = req.bearer_auth(&config.api_key);
+        }
+        req
+    };
+
+    let response = request.send().await.map_err(|e| {
+        if e.is_timeout() {
+            "知识解读请求超时，请稍后重试".to_string()
+        } else if e.is_connect() && is_ollama {
+            "无法连接到 Ollama 服务，请确认本地服务正在运行".to_string()
+        } else {
+            e.to_string()
+        }
+    })?;
+
+    let status = response.status();
+    if !status.is_success() {
+        let body = response.text().await.unwrap_or_default();
+        let message = format!("HTTP {}: {}", status, body);
+        let _ = app.emit(
+            "knowledge-stream",
+            json!({ "request_id": request_id, "error": message }),
+        );
+        return Ok(());
+    }
+
+    let mut stream = response.bytes_stream();
+    let mut buffer = String::new();
+    while let Some(chunk) = stream.next().await {
+        let Ok(bytes) = chunk else { break };
+        buffer.push_str(&String::from_utf8_lossy(&bytes));
+
+        while let Some(newline) = buffer.find('\n') {
+            let line = buffer[..newline].trim().to_string();
+            buffer.drain(..=newline);
+            if line.is_empty() || line.starts_with(':') || line.starts_with("event:") {
+                continue;
+            }
+            let Some(data) = line.strip_prefix("data:") else {
+                // Ollama 使用 NDJSON
+                if let Ok(value) = serde_json::from_str::<Value>(&line) {
+                    if let Some(piece) = value.pointer("/message/content").and_then(Value::as_str) {
+                        if !piece.is_empty() {
+                            let _ = app.emit(
+                                "knowledge-stream",
+                                json!({ "request_id": request_id, "content": piece }),
+                            );
+                        }
+                    }
+                }
+                continue;
+            };
+
+            let data = data.trim();
+            if data == "[DONE]" {
+                continue;
+            }
+            let Ok(value) = serde_json::from_str::<Value>(data) else {
+                continue;
+            };
+
+            let piece = if is_claude {
+                value.pointer("/delta/text").and_then(Value::as_str)
+            } else {
+                value
+                    .pointer("/choices/0/delta/content")
+                    .and_then(Value::as_str)
+            };
+
+            if let Some(piece) = piece {
+                if !piece.is_empty() {
+                    let _ = app.emit(
+                        "knowledge-stream",
+                        json!({ "request_id": request_id, "content": piece }),
+                    );
+                }
+            }
+        }
+    }
+
+    let _ = app.emit(
+        "knowledge-stream",
+        json!({ "request_id": request_id, "done": true }),
+    );
+    Ok(())
 }
 
 #[tauri::command]

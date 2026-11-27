@@ -282,6 +282,7 @@ pub fn run() {
             commands::translation::translate_text,
             commands::translation::translate_active_provider,
             commands::translation::explain_translation,
+            commands::translation::explain_translation_stream,
             commands::translation::translate_multi,
             commands::translation::translate_active_provider_stream,
             commands::translation::translate_active_provider_with_specified_langs_stream,

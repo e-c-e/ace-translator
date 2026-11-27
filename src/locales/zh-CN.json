@@ -53,7 +53,8 @@
     "showKnowledge": "音标与知识解读",
     "hideKnowledge": "收起解读",
     "aiKnowledgeNote": "AI 生成的参考解读，不代表实时联网检索结果。",
-    "knowledgeLoading": "正在整理音标与释义…"
+    "knowledgeLoading": "正在整理音标与释义…",
+    "knowledgeLangAuto": "跟随界面"
   },
   "settings": {
     "title": "设置",

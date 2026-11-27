@@ -135,47 +135,50 @@
                   }}
                 </p>
               </div>
-              <div v-if="getProviderCardState(provider).success && !getProviderCardState(provider).loading">
-                <div class="flex justify-end">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    class="h-7 px-2 text-xs"
-                    :disabled="getKnowledgeState(provider).loading"
-                    @click="toggleKnowledge(provider)"
-                  >
-                    <Loader2 v-if="getKnowledgeState(provider).loading" class="h-3.5 w-3.5 animate-spin" />
-                    <ChevronUp v-else-if="getKnowledgeState(provider).open" class="h-3.5 w-3.5" />
-                    <BookOpen v-else class="h-3.5 w-3.5" />
-                    <span class="ml-1">
-                      {{ getKnowledgeState(provider).open ? t('translator.hideKnowledge') : t('translator.showKnowledge') }}
-                    </span>
-                  </Button>
-                </div>
-                <Alert v-if="getKnowledgeState(provider).error" variant="destructive" class="py-2">
-                  <AlertDescription>{{ getKnowledgeState(provider).error }}</AlertDescription>
-                </Alert>
-                <div v-if="getKnowledgeState(provider).open" class="rounded-md border bg-muted/30">
-                  <div class="flex items-center justify-between gap-2 border-b px-3 py-1.5">
+              <div v-if="getProviderCardState(provider).success && !getProviderCardState(provider).loading"
+                class="rounded-md border bg-muted/30">
+                <div class="flex items-center justify-between gap-2 border-b px-3 py-1.5">
+                  <div class="flex items-center gap-1.5">
+                    <Loader2 v-if="getKnowledgeState(provider).loading" class="h-3.5 w-3.5 animate-spin text-muted-foreground" />
+                    <BookOpen v-else class="h-3.5 w-3.5 text-muted-foreground" />
                     <span class="text-[11px] text-muted-foreground">{{ t('translator.aiKnowledgeNote') }}</span>
-                    <Button
-                      v-if="getKnowledgeState(provider).content"
-                      variant="ghost"
-                      size="sm"
-                      class="h-6 shrink-0 px-2 text-[11px]"
-                      @click="copyText(plainKnowledge(getKnowledgeState(provider).content))"
-                    >
+                  </div>
+                  <div class="flex shrink-0 items-center gap-1">
+                    <Select :model-value="explanationLang" @update:model-value="onExplanationLangChange">
+                      <SelectTrigger
+                        class="h-6 w-auto min-w-16 border-0 bg-transparent px-1.5 text-[11px] text-muted-foreground hover:text-foreground">
+                        <SelectValue :placeholder="explanationLangLabel" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="auto">{{ t('translator.knowledgeLangAuto') }}</SelectItem>
+                        <SelectItem v-for="lang in targetLanguageOptions" :key="lang.value" :value="lang.value">
+                          {{ lang.label }}
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Button v-if="getKnowledgeState(provider).content" variant="ghost" size="sm"
+                      class="h-6 px-2 text-[11px]" @click="copyText(plainKnowledge(getKnowledgeState(provider).content))">
                       {{ t('common.copy') }}
                     </Button>
+                    <Button variant="ghost" size="icon" class="h-6 w-6 text-muted-foreground"
+                      :title="getKnowledgeState(provider).open ? t('translator.hideKnowledge') : t('translator.showKnowledge')"
+                      @click="toggleKnowledge(provider)">
+                      <ChevronDown v-if="getKnowledgeState(provider).open" class="h-3.5 w-3.5" />
+                      <ChevronUp v-else class="h-3.5 w-3.5" />
+                    </Button>
                   </div>
-                  <div class="max-h-64 overflow-y-auto p-3 scrollbar-visible">
-                    <p v-if="getKnowledgeState(provider).loading" class="text-sm text-muted-foreground">
-                      {{ t('translator.knowledgeLoading') }}
-                    </p>
-                    <p class="whitespace-pre-wrap wrap-break-word text-sm leading-relaxed">
-                      {{ plainKnowledge(getKnowledgeState(provider).content) }}
-                    </p>
-                  </div>
+                </div>
+                <Alert v-if="getKnowledgeState(provider).error" variant="destructive" class="m-2 py-2">
+                  <AlertDescription>{{ getKnowledgeState(provider).error }}</AlertDescription>
+                </Alert>
+                <div v-show="getKnowledgeState(provider).open" class="max-h-64 overflow-y-auto p-3 scrollbar-visible">
+                  <p v-if="getKnowledgeState(provider).loading && !getKnowledgeState(provider).content"
+                    class="text-sm text-muted-foreground">
+                    {{ t('translator.knowledgeLoading') }}
+                  </p>
+                  <p class="whitespace-pre-wrap wrap-break-word text-sm leading-relaxed">
+                    {{ plainKnowledge(getKnowledgeState(provider).content) }}
+                  </p>
                 </div>
               </div>
             </CardContent>
@@ -214,7 +217,7 @@ import { languageOptions } from '@/constants/languages'
 import { showToast } from '@/lib/toast'
 import { parseBackendError } from '@/utils/backendError'
 import { useStreamingTranslation } from '@/composables/useStreamingTranslation'
-import { Pin, PinOff, Settings, X, Copy, ArrowRight, Loader2, Volume2, Square, BookOpen, ChevronUp } from 'lucide-vue-next'
+import { Pin, PinOff, Settings, X, Copy, ArrowRight, Loader2, Volume2, Square, BookOpen, ChevronUp, ChevronDown } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -281,6 +284,17 @@ const pinned = ref(false)
 const currentRequestId = ref(0)
 const enabledProviders = ref<ProviderInfo[]>([])
 const knowledgeStates = ref<Record<string, KnowledgeState>>({})
+const KNOWLEDGE_LANG_KEY = 'knowledge-lang'
+const explanationLang = ref(
+  (() => {
+    try {
+      return localStorage.getItem(KNOWLEDGE_LANG_KEY) || 'auto'
+    } catch {
+      return 'auto'
+    }
+  })(),
+)
+const activeKnowledgeKey = ref<string | null>(null)
 const isLoading = ref(false)
 const speechLoadingKey = ref<string | null>(null)
 const speakingKey = ref<string | null>(null)
@@ -515,28 +529,31 @@ const setKnowledgeState = (provider: ProviderInfo, state: KnowledgeState) => {
   }
 }
 
-const toggleKnowledge = async (provider: ProviderInfo) => {
-  const current = getKnowledgeState(provider)
-  if (current.open) {
-    setKnowledgeState(provider, { ...current, open: false })
-    return
-  }
+const explanationLangLabel = computed(() => {
+  if (explanationLang.value === 'auto') return t('translator.knowledgeLangAuto')
+  return langLabel(explanationLang.value)
+})
 
-  const requestSeq = knowledgeRequestSeq
-  setKnowledgeState(provider, { ...current, open: true })
-  if (current.content || current.loading) return
+const resolvedExplanationLang = () =>
+  explanationLang.value === 'auto' ? settingsStore.locale : explanationLang.value
 
-  setKnowledgeState(provider, { ...current, open: true, loading: true, error: null })
+const startKnowledge = async (provider: ProviderInfo) => {
+  const state = getProviderCardState(provider)
+  if (!state.success || !state.translation.trim() || !translatedSourceText.value.trim()) return
+
+  const requestSeq = ++knowledgeRequestSeq
+  activeKnowledgeKey.value = providerKey(provider)
+  setKnowledgeState(provider, { open: true, loading: true, content: '', error: null })
+
   try {
-    const content = await invoke<string>('explain_translation', {
+    await invoke('explain_translation_stream', {
       text: translatedSourceText.value,
-      translation: getProviderCardState(provider).translation,
+      translation: state.translation,
       sourceLang: detectedLang.value,
       targetLang: targetLang.value,
-      explanationLang: settingsStore.locale,
+      explanationLang: resolvedExplanationLang(),
+      requestId: requestSeq,
     })
-    if (knowledgeRequestSeq !== requestSeq) return
-    setKnowledgeState(provider, { open: true, loading: false, content, error: null })
   } catch (error: unknown) {
     if (knowledgeRequestSeq !== requestSeq) return
     const parsed = parseBackendError(error)
@@ -546,6 +563,55 @@ const toggleKnowledge = async (provider: ProviderInfo) => {
       content: '',
       error: parsed.message || parsed.raw,
     })
+  }
+}
+
+const toggleKnowledge = (provider: ProviderInfo) => {
+  const current = getKnowledgeState(provider)
+  setKnowledgeState(provider, { ...current, open: !current.open })
+}
+
+const onExplanationLangChange = (value: any) => {
+  if (typeof value !== 'string') return
+  explanationLang.value = value
+  try {
+    localStorage.setItem(KNOWLEDGE_LANG_KEY, value)
+  } catch {
+    // localStorage 不可用时忽略
+  }
+
+  knowledgeRequestSeq += 1
+  knowledgeStates.value = {}
+  enabledProviders.value.forEach((provider) => {
+    if (getProviderCardState(provider).success) {
+      startKnowledge(provider)
+    }
+  })
+}
+
+const handleKnowledgeStreamEvent = (payload: any) => {
+  if (payload?.request_id !== knowledgeRequestSeq) return
+  const key = activeKnowledgeKey.value
+  if (!key) return
+  const provider = enabledProviders.value.find((item) => providerKey(item) === key)
+  if (!provider) return
+
+  const current = getKnowledgeState(provider)
+  if (payload.error) {
+    setKnowledgeState(provider, { ...current, loading: false, error: String(payload.error) })
+    return
+  }
+  if (payload.content) {
+    setKnowledgeState(provider, {
+      ...current,
+      loading: false,
+      error: null,
+      content: current.content + String(payload.content),
+    })
+    return
+  }
+  if (payload.done) {
+    setKnowledgeState(provider, { ...current, loading: false })
   }
 }
 
@@ -737,6 +803,7 @@ const toggleSourceSpeechPlayback = async () => {
 let unlisten: (() => void) | undefined
 let providerConfigUnlisten: (() => void) | undefined
 let focusUnlisten: (() => void) | undefined
+let knowledgeUnlisten: (() => void) | undefined
 const handleEscKey = (event: KeyboardEvent) => {
   if (event.key === 'Escape') {
     hideWindow()
@@ -888,6 +955,10 @@ onMounted(async () => {
     await loadEnabledProviders()
   })
 
+  knowledgeUnlisten = await listen<any>('knowledge-stream', (event) => {
+    handleKnowledgeStreamEvent(event.payload)
+  })
+
   // Listen for main-show event (triggered by double-click copy)
   unlisten = await listen<string>('main-show', async (event) => {
     sourcePreview.value = event.payload || ''
@@ -909,6 +980,9 @@ onUnmounted(() => {
   }
   if (focusUnlisten) {
     focusUnlisten()
+  }
+  if (knowledgeUnlisten) {
+    knowledgeUnlisten()
   }
   window.removeEventListener('keydown', handleEscKey)
 })
@@ -951,6 +1025,19 @@ watch(streamingLoading, async (loading) => {
     } catch (_) { }
   }
 })
+
+// 译文完成后自动生成音标与解读，无需手动点击
+watch(streamingResults, () => {
+  streamingResults.value.forEach((state, key) => {
+    if (!state.isComplete || state.error || !state.content.trim()) return
+    const existing = knowledgeStates.value[key]
+    if (existing && (existing.loading || existing.content)) return
+    const provider = enabledProviders.value.find((item) => providerKey(item) === key)
+    if (provider) {
+      startKnowledge(provider)
+    }
+  })
+}, { deep: true })
 
 // 流式渲染时自动滚动到底部
 watch(streamingResults, () => {
