@@ -399,6 +399,64 @@ pub struct AppInfo {
     pub dev_mode: bool,
 }
 
+/// 读取系统代理（Windows 注册表），供更新检查使用。
+/// reqwest 默认不读取 Windows 系统代理，只能由前端显式传入。
+#[tauri::command]
+pub fn get_system_proxy() -> Option<String> {
+    #[cfg(target_os = "windows")]
+    {
+        const KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings";
+
+        let enabled = std::process::Command::new("reg")
+            .args(["query", KEY, "/v", "ProxyEnable"])
+            .output()
+            .ok()?;
+        let enabled_text = String::from_utf8_lossy(&enabled.stdout);
+        if !enabled_text.contains("0x1") {
+            return None;
+        }
+
+        let output = std::process::Command::new("reg")
+            .args(["query", KEY, "/v", "ProxyServer"])
+            .output()
+            .ok()?;
+        let text = String::from_utf8_lossy(&output.stdout);
+        let raw = text.split("REG_SZ").nth(1)?.trim().to_string();
+        if raw.is_empty() {
+            return None;
+        }
+
+        let server = if raw.contains('=') {
+            raw.split(';').find_map(|item| {
+                let (scheme, address) = item.split_once('=')?;
+                let scheme = scheme.trim();
+                if scheme.eq_ignore_ascii_case("https") || scheme.eq_ignore_ascii_case("http") {
+                    Some(address.trim().to_string())
+                } else {
+                    None
+                }
+            })?
+        } else {
+            raw
+        };
+
+        let server = server.trim();
+        if server.is_empty() {
+            return None;
+        }
+        return Some(if server.starts_with("http://") || server.starts_with("https://") {
+            server.to_string()
+        } else {
+            format!("http://{}", server)
+        });
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        None
+    }
+}
+
 /// 获取应用信息（版本、开发者模式状态）
 #[tauri::command]
 pub fn get_app_info(state: tauri::State<'_, AppState>) -> AppInfo {

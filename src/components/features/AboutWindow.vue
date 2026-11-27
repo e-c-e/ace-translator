@@ -89,6 +89,24 @@
           <p v-if="updateState.error" class="mt-2 text-xs text-center text-destructive">
             {{ updateState.error }}
           </p>
+
+          <!-- Network proxy for update requests -->
+          <div class="mt-3 space-y-1">
+            <Label class="text-xs text-muted-foreground">{{ t('about.update.proxyLabel') }}</Label>
+            <div class="flex gap-2">
+              <Input
+                v-model="proxyInput"
+                class="h-8 text-xs"
+                :placeholder="detectedProxy || t('about.update.proxyPlaceholder')"
+                @change="saveProxyOverride"
+              />
+              <Button v-if="proxyInput" variant="outline" size="sm" class="h-8 shrink-0 px-2 text-xs"
+                @click="clearProxyOverride">
+                {{ t('common.cancel') }}
+              </Button>
+            </div>
+            <p class="text-[11px] text-muted-foreground">{{ t('about.update.proxyHint') }}</p>
+          </div>
         </div>
       </CardContent>
     </Card>
@@ -103,6 +121,8 @@ import { check } from '@tauri-apps/plugin-updater'
 import { relaunch } from '@tauri-apps/plugin-process'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { showToast } from '@/lib/toast'
@@ -134,6 +154,48 @@ const updateState = reactive({
 
 // Store the update object for later use
 let pendingUpdate: Awaited<ReturnType<typeof check>> = null
+
+const PROXY_STORAGE_KEY = 'updater-proxy'
+const detectedProxy = ref('')
+const proxyInput = ref(readSavedProxy())
+
+function readSavedProxy(): string {
+  try {
+    return localStorage.getItem(PROXY_STORAGE_KEY) || ''
+  } catch {
+    return ''
+  }
+}
+
+function saveProxyOverride() {
+  try {
+    const value = proxyInput.value.trim()
+    if (value) {
+      localStorage.setItem(PROXY_STORAGE_KEY, value)
+    } else {
+      localStorage.removeItem(PROXY_STORAGE_KEY)
+    }
+  } catch {
+    // localStorage 不可用时忽略
+  }
+}
+
+function clearProxyOverride() {
+  proxyInput.value = ''
+  saveProxyOverride()
+}
+
+const resolveProxy = () => proxyInput.value.trim() || detectedProxy.value || undefined
+
+async function detectSystemProxy() {
+  if (!isTauriEnv()) return
+  try {
+    const proxy = await invoke<string | null>('get_system_proxy')
+    detectedProxy.value = proxy || ''
+  } catch {
+    detectedProxy.value = ''
+  }
+}
 
 type ElementRef<T extends HTMLElement> = T | { $el?: T }
 const resolveEl = <T extends HTMLElement>(el: ElementRef<T> | null) => {
@@ -212,7 +274,16 @@ async function checkForUpdates() {
   pendingUpdate = null
 
   try {
-    const update = await check()
+    const proxy = resolveProxy()
+    let update: Awaited<ReturnType<typeof check>> = null
+    try {
+      update = await check({ proxy, timeout: 30000 })
+    } catch (firstError) {
+      // 网络抖动时重试一次
+      await new Promise((resolve) => setTimeout(resolve, 1200))
+      update = await check({ proxy, timeout: 30000 })
+      console.warn('检查更新首次失败，已重试', firstError)
+    }
     updateState.checked = true
 
     if (update) {
@@ -226,7 +297,9 @@ async function checkForUpdates() {
     }
   } catch (e) {
     console.error('检查更新失败', e)
-    updateState.error = e instanceof Error ? e.message : String(e)
+    const message = e instanceof Error ? e.message : String(e)
+    const proxyHint = proxyInput.value.trim() || detectedProxy.value
+    updateState.error = proxyHint ? `${message}\n${t('about.update.proxyInUse', { proxy: proxyHint })}` : message
     showToast(t('about.update.checkFailed'), 'error')
   } finally {
     updateState.checking = false
@@ -292,7 +365,7 @@ const init = async () => {
 
   isLoading.value = true
   try {
-    await loadInfo()
+    await Promise.all([loadInfo(), detectSystemProxy()])
   } catch (error: any) {
     errorMessage.value = error.message || String(error)
     showErrorDialog.value = true

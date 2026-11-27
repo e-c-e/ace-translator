@@ -326,6 +326,7 @@ pub fn run() {
             commands::system::get_logs,
             commands::system::clear_logs,
             commands::system::get_app_info,
+            commands::system::get_system_proxy,
             commands::system::enable_dev_mode,
             commands::system::get_translation_history,
             commands::system::delete_history_entry,

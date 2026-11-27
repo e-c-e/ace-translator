@@ -340,7 +340,11 @@
       "checkFailed": "Failed to check for updates",
       "downloadFailed": "Failed to download update",
       "installSuccess": "Update installed, restarting app",
-      "noUpdate": "No update available"
+      "noUpdate": "No update available",
+      "proxyLabel": "Network proxy (optional)",
+      "proxyHint": "System proxy is detected automatically; set it manually if updates fail, e.g. http://127.0.0.1:7897",
+      "proxyPlaceholder": "http://127.0.0.1:7897",
+      "proxyInUse": "Using proxy: {proxy}"
     }
   }
 }

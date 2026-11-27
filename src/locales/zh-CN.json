@@ -340,7 +340,11 @@
       "checkFailed": "检查更新失败",
       "downloadFailed": "下载更新失败",
       "installSuccess": "更新已安装，即将重启应用",
-      "noUpdate": "没有可用的更新"
+      "noUpdate": "没有可用的更新",
+      "proxyLabel": "网络代理（可选）",
+      "proxyHint": "已自动读取系统代理；若更新失败可手动填写，例如 http://127.0.0.1:7897",
+      "proxyPlaceholder": "http://127.0.0.1:7897",
+      "proxyInUse": "当前使用代理：{proxy}"
     }
   }
 }
