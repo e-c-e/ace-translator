@@ -49,7 +49,10 @@
     "stopAudio": "停止语音",
     "speechSynthesisFailed": "语音合成失败",
     "audioPlaybackFailed": "语音播放失败",
-    "unsupportedAudioFormat": "不支持播放该音频格式：{format}"
+    "unsupportedAudioFormat": "不支持播放该音频格式：{format}",
+    "showKnowledge": "音标与知识解读",
+    "hideKnowledge": "收起解读",
+    "aiKnowledgeNote": "AI 生成的参考解读，不代表实时联网检索结果。"
   },
   "settings": {
     "title": "设置",

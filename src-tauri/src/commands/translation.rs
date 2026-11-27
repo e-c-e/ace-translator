@@ -10,8 +10,9 @@ use crate::services::speech::{self, SpeechProviderConfig};
 use crate::AppState;
 use futures::future::{AbortHandle, Abortable, Aborted};
 use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
 use std::collections::HashMap;
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::sync::mpsc;
 use whatlang::detect as detect_language_with_whatlang;
@@ -289,6 +290,160 @@ fn provider_can_translate(config: &ProviderConfig) -> bool {
         "ollama" => true,
         _ => !config.api_key.trim().is_empty(),
     }
+}
+
+fn normalize_chat_completions_url(base_url: &str) -> String {
+    let normalized = base_url.trim().trim_end_matches('/');
+    if normalized.contains("/chat/completions") {
+        return normalized.to_string();
+    }
+    if normalized.ends_with("/v1") {
+        return format!("{}/chat/completions", normalized);
+    }
+    if let Ok(parsed) = reqwest::Url::parse(normalized) {
+        let path = parsed.path().trim_end_matches('/');
+        if path.is_empty() || path == "/" {
+            return format!("{}/v1/chat/completions", normalized);
+        }
+    }
+    normalized.to_string()
+}
+
+async fn request_knowledge_explanation(
+    config: &ProviderConfig,
+    source_lang: &str,
+    target_lang: &str,
+    explanation_lang: &str,
+    text: &str,
+    translation: &str,
+) -> Result<String, String> {
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(if config.provider_name == "ollama" {
+            60
+        } else {
+            30
+        }))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let user_prompt = crate::config::prompts::build_knowledge_user_prompt(
+        source_lang,
+        target_lang,
+        explanation_lang,
+        text,
+        translation,
+    );
+
+    let response = if config.provider_name == "claude" {
+        let payload = json!({
+            "model": config.model,
+            "max_tokens": 1200,
+            "system": crate::config::prompts::KNOWLEDGE_SYSTEM_PROMPT,
+            "messages": [{ "role": "user", "content": user_prompt }]
+        });
+
+        client
+            .post("https://api.anthropic.com/v1/messages")
+            .header("x-api-key", &config.api_key)
+            .header("anthropic-version", "2023-06-01")
+            .json(&payload)
+            .send()
+            .await
+    } else {
+        let is_ollama = config.provider_name == "ollama";
+        let base_url = config
+            .base_url
+            .as_deref()
+            .ok_or_else(|| "当前服务商未配置 API 地址".to_string())?;
+        let endpoint = if is_ollama {
+            base_url.trim_end_matches('/').to_string()
+        } else {
+            normalize_chat_completions_url(base_url)
+        };
+        let mut payload = json!({
+            "model": config.model,
+            "messages": [
+                { "role": "system", "content": crate::config::prompts::KNOWLEDGE_SYSTEM_PROMPT },
+                { "role": "user", "content": user_prompt }
+            ],
+            "stream": false
+        });
+        if config.provider_name == "zhipu" {
+            payload["thinking"] = json!({ "type": "disabled" });
+        }
+
+        let mut request = client.post(endpoint).json(&payload);
+        if !is_ollama {
+            request = request.bearer_auth(&config.api_key);
+        }
+        request.send().await
+    }
+    .map_err(|e| {
+        if e.is_timeout() {
+            "知识解读请求超时，请稍后重试".to_string()
+        } else if e.is_connect() && config.provider_name == "ollama" {
+            "无法连接到 Ollama 服务，请确认本地服务正在运行".to_string()
+        } else {
+            e.to_string()
+        }
+    })?;
+
+    let status = response.status();
+    let body = response.text().await.map_err(|e| e.to_string())?;
+    if !status.is_success() {
+        return Err(format!("HTTP {}: {}", status, body));
+    }
+
+    let data: Value = serde_json::from_str(&body)
+        .map_err(|e| format!("无法解析知识解读响应：{}", e))?;
+    let explanation = if config.provider_name == "claude" {
+        data.pointer("/content/0/text").and_then(Value::as_str)
+    } else if config.provider_name == "ollama" {
+        data.pointer("/message/content").and_then(Value::as_str)
+    } else {
+        data.pointer("/choices/0/message/content")
+            .and_then(Value::as_str)
+    }
+    .map(str::trim)
+    .filter(|text| !text.is_empty())
+    .ok_or_else(|| "服务商未返回知识解读内容".to_string())?;
+
+    Ok(explanation.to_string())
+}
+
+#[tauri::command]
+pub async fn explain_translation(
+    state: State<'_, AppState>,
+    text: String,
+    translation: String,
+    source_lang: String,
+    target_lang: String,
+    explanation_lang: String,
+) -> Result<String, String> {
+    if text.trim().is_empty() || translation.trim().is_empty() {
+        return Err(error_codes::with_code(
+            error_codes::EMPTY_TEXT,
+            "原文和译文不能为空",
+        ));
+    }
+
+    let config = get_active_provider(&state.db).await?;
+    if !provider_can_translate(&config) {
+        return Err(error_codes::with_code(
+            error_codes::INVALID_PROVIDER_CONFIG,
+            "当前启用服务商缺少可用 API Key，无法生成知识解读",
+        ));
+    }
+
+    request_knowledge_explanation(
+        &config,
+        &source_lang,
+        &target_lang,
+        &explanation_lang,
+        &text,
+        &translation,
+    )
+    .await
+    .map_err(|error| error_codes::ensure_code(error, error_codes::TRANSLATION_FAILED))
 }
 
 fn normalize_whatlang_code_to_app_lang(code: &str) -> Option<&'static str> {

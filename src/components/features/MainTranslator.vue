@@ -134,6 +134,36 @@
                   }}
                 </p>
               </div>
+              <div v-if="getProviderCardState(provider).success && !getProviderCardState(provider).loading">
+                <div class="flex justify-end">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    class="h-7 px-2 text-xs"
+                    :disabled="getKnowledgeState(provider).loading"
+                    @click="toggleKnowledge(provider)"
+                  >
+                    <Loader2 v-if="getKnowledgeState(provider).loading" class="h-3.5 w-3.5 animate-spin" />
+                    <ChevronUp v-else-if="getKnowledgeState(provider).open" class="h-3.5 w-3.5" />
+                    <BookOpen v-else class="h-3.5 w-3.5" />
+                    <span class="ml-1">
+                      {{ getKnowledgeState(provider).open ? t('translator.hideKnowledge') : t('translator.showKnowledge') }}
+                    </span>
+                  </Button>
+                </div>
+                <Alert v-if="getKnowledgeState(provider).error" variant="destructive" class="py-2">
+                  <AlertDescription>{{ getKnowledgeState(provider).error }}</AlertDescription>
+                </Alert>
+                <div
+                  v-if="getKnowledgeState(provider).open && getKnowledgeState(provider).content"
+                  class="space-y-2 rounded-md border bg-muted/30 p-3"
+                >
+                  <p class="text-[11px] text-muted-foreground">{{ t('translator.aiKnowledgeNote') }}</p>
+                  <p class="whitespace-pre-wrap wrap-break-word text-sm leading-relaxed">
+                    {{ getKnowledgeState(provider).content }}
+                  </p>
+                </div>
+              </div>
             </CardContent>
           </Card>
         </div>
@@ -170,7 +200,7 @@ import { languageOptions } from '@/constants/languages'
 import { showToast } from '@/lib/toast'
 import { parseBackendError } from '@/utils/backendError'
 import { useStreamingTranslation } from '@/composables/useStreamingTranslation'
-import { Pin, PinOff, Settings, X, Copy, ArrowRight, Loader2, Volume2, Square } from 'lucide-vue-next'
+import { Pin, PinOff, Settings, X, Copy, ArrowRight, Loader2, Volume2, Square, BookOpen, ChevronUp } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -216,11 +246,19 @@ interface SpeechSynthesisResult {
   audio_base64: string
 }
 
+interface KnowledgeState {
+  open: boolean
+  loading: boolean
+  content: string
+  error: string | null
+}
+
 type ElementRef<T extends HTMLElement> = T | { $el?: T }
 
 const mainContainer = ref<ElementRef<HTMLElement> | null>(null)
 const translationResults = ref<ProviderTranslationResult[]>([])
 const sourcePreview = ref('')
+const translatedSourceText = ref('')
 const sourceTextarea = ref<ElementRef<HTMLTextAreaElement> | null>(null)
 // const isLoading = ref(false) // No longer needed, replaced by streamingLoading
 const detectedLang = ref('')
@@ -228,11 +266,13 @@ const targetLang = ref('')
 const pinned = ref(false)
 const currentRequestId = ref(0)
 const enabledProviders = ref<ProviderInfo[]>([])
+const knowledgeStates = ref<Record<string, KnowledgeState>>({})
 const isLoading = ref(false)
 const speechLoadingKey = ref<string | null>(null)
 const speakingKey = ref<string | null>(null)
 let currentAudio: HTMLAudioElement | null = null
 let speechRequestSeq = 0
+let knowledgeRequestSeq = 0
 let hasInitialized = false
 
 // 存储每个 provider 翻译内容容器的 ref，用于流式渲染时自动滚动
@@ -300,6 +340,9 @@ const onTargetLangChange = async (newTargetLang: any) => {
   // 生成新的请求 ID
   const now = Date.now()
   currentRequestId.value = now
+  translatedSourceText.value = sourcePreview.value
+  knowledgeRequestSeq += 1
+  knowledgeStates.value = {}
 
   // 重置流式翻译状态
   reset()
@@ -430,6 +473,56 @@ const getProviderCardState = (provider: ProviderInfo) => {
     success: false,
     error: null,
     model: provider.config.model || provider.available_models[0] || '',
+  }
+}
+
+const getKnowledgeState = (provider: ProviderInfo): KnowledgeState => {
+  return knowledgeStates.value[providerKey(provider)] || {
+    open: false,
+    loading: false,
+    content: '',
+    error: null,
+  }
+}
+
+const setKnowledgeState = (provider: ProviderInfo, state: KnowledgeState) => {
+  knowledgeStates.value = {
+    ...knowledgeStates.value,
+    [providerKey(provider)]: state,
+  }
+}
+
+const toggleKnowledge = async (provider: ProviderInfo) => {
+  const current = getKnowledgeState(provider)
+  if (current.open) {
+    setKnowledgeState(provider, { ...current, open: false })
+    return
+  }
+
+  const requestSeq = knowledgeRequestSeq
+  setKnowledgeState(provider, { ...current, open: true })
+  if (current.content || current.loading) return
+
+  setKnowledgeState(provider, { ...current, open: true, loading: true, error: null })
+  try {
+    const content = await invoke<string>('explain_translation', {
+      text: translatedSourceText.value,
+      translation: getProviderCardState(provider).translation,
+      sourceLang: detectedLang.value,
+      targetLang: targetLang.value,
+      explanationLang: settingsStore.locale,
+    })
+    if (knowledgeRequestSeq !== requestSeq) return
+    setKnowledgeState(provider, { open: true, loading: false, content, error: null })
+  } catch (error: unknown) {
+    if (knowledgeRequestSeq !== requestSeq) return
+    const parsed = parseBackendError(error)
+    setKnowledgeState(provider, {
+      open: true,
+      loading: false,
+      content: '',
+      error: parsed.message || parsed.raw,
+    })
   }
 }
 
@@ -641,6 +734,9 @@ const startTranslation = async (text: string) => {
   // 生成新的请求 ID
   const now = Date.now()
   currentRequestId.value = now
+  translatedSourceText.value = text
+  knowledgeRequestSeq += 1
+  knowledgeStates.value = {}
 
   // Reset states
   translationResults.value = []
@@ -814,7 +910,7 @@ const updateWindowHeight = async () => {
 }
 
 // Watch for content changes to update window height
-watch([translationResults, streamingResults, sourcePreview, streamingLoading, enabledProviders], () => {
+watch([translationResults, streamingResults, sourcePreview, streamingLoading, enabledProviders, knowledgeStates], () => {
   if (resizeTimer) {
     window.clearTimeout(resizeTimer)
   }

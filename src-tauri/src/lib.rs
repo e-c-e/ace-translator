@@ -281,6 +281,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::translation::translate_text,
             commands::translation::translate_active_provider,
+            commands::translation::explain_translation,
             commands::translation::translate_multi,
             commands::translation::translate_active_provider_stream,
             commands::translation::translate_active_provider_with_specified_langs_stream,

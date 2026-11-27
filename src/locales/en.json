@@ -49,7 +49,10 @@
     "stopAudio": "Stop Audio",
     "speechSynthesisFailed": "Speech synthesis failed",
     "audioPlaybackFailed": "Audio playback failed",
-    "unsupportedAudioFormat": "Unsupported audio format: {format}"
+    "unsupportedAudioFormat": "Unsupported audio format: {format}",
+    "showKnowledge": "Pronunciation & context",
+    "hideKnowledge": "Hide explanation",
+    "aiKnowledgeNote": "AI-generated reference; not based on live web search."
   },
   "settings": {
     "title": "Settings",

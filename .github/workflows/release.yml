@@ -98,6 +98,8 @@ jobs:
         uses: tauri-apps/tauri-action@73fb865345c54760d875b94642314f8c0c894afa
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tauriScript: pnpm tauri
           tagName: v__VERSION__
@@ -110,4 +112,4 @@ jobs:
           prerelease: false
           generateReleaseNotes: true
           retryAttempts: 2
-          args: ${{ matrix.args }}
+          args: ${{ matrix.args }} --ignore-version-mismatches

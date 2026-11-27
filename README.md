@@ -19,6 +19,7 @@ Ace Translator 是一个基于 **Tauri 2 + Vue 3 + Rust** 的桌面 AI 翻译工
 - 模型测速：支持多模型对比，列表可缓存并复用。
 - 独立 TTS 模块：语音服务与翻译服务解耦，当前预置小米 TTS。
 - 原文/译文播放：支持一键语音合成播放与停止。
+- 音标与知识解读：在译文下按需查看英语音标、翻译用法及相关领域概念说明；内容由当前 AI 服务商生成，不代表实时联网检索结果。
 - 本地语言检测：优先使用 `whatlang`，减少额外网络请求。
 - 本地安全：API Key 本地加密保存，历史记录落地 SQLite。
 
@@ -107,6 +108,22 @@ pnpm tauri build
 - `pnpm tauri:build:win`
 
 > 签名与发布请按你的 CI/CD 或本地证书配置处理，不建议在仓库中提交任何私钥。
+
+## 发布与自动更新（fork 版本）
+
+本仓库通过 GitHub Actions 在云端构建安装包，本机无需安装 Rust/MSVC：
+
+1. 修改 `src-tauri/tauri.conf.json` 中的 `version`；
+2. 提交并推送代码；
+3. 打与版本一致的标签并推送（例如 `v0.0.3`）；
+4. `Release` 工作流会构建 macOS / Windows / Linux 产物并创建 GitHub Release。
+
+需要在仓库 Secrets 中配置更新签名：
+
+- `TAURI_SIGNING_PRIVATE_KEY`：私钥内容（可用 `pnpm tauri signer generate -w <path>` 生成）
+- `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`：私钥密码
+
+`tauri.conf.json` 中的更新地址与公钥需与自己的仓库和私钥匹配，私钥丢失后无法再签发可用更新。
 
 ## 配置说明
 

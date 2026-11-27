@@ -378,9 +378,9 @@
             <div class="space-y-2">
               <Label :for="`${currentSpeechProvider.name}-speech-baseurl`">{{ t('settings.speechConfig.baseUrl') }}</Label>
               <Input
-                :id="`${currentSpeechProvider.name}-speech-baseurl`"
-                :model-value="currentSpeechProvider.config.base_url || ''"
-                :placeholder="currentSpeechProvider.default_base_url || 'https://api.xiaomimimo.com/v1/chat/completions'"
+                :id="`${currentSpeechProvider?.name}-speech-baseurl`"
+                :model-value="currentSpeechProvider?.config.base_url || ''"
+                :placeholder="currentSpeechProvider?.default_base_url || 'https://api.xiaomimimo.com/v1/chat/completions'"
                 @update:model-value="updateSpeechProviderBaseUrl"
               />
               <p class="text-xs text-muted-foreground">{{ t('settings.speechConfig.baseUrlHint') }}</p>
@@ -615,7 +615,7 @@ const settingsForm = ref<SettingsForm>({
 })
 
 // 检测是否为 macOS
-const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0
+const isMac = computed(() => navigator.platform.toUpperCase().indexOf('MAC') >= 0)
 
 const isSaving = ref(false)
 const isLoading = ref(false)
@@ -945,21 +945,22 @@ const testCurrentProvider = async () => {
 }
 
 const saveCurrentSpeechProvider = async () => {
-  if (!isTauriEnv() || !currentSpeechProvider.value) return
-  if (currentSpeechProvider.value.config.enabled && !canEnableSpeechProvider(currentSpeechProvider.value)) return
+  const current = currentSpeechProvider.value
+  if (!isTauriEnv() || !current) return
+  if (current.config.enabled && !canEnableSpeechProvider(current)) return
   isSavingSpeechProvider.value = true
-  const currentProviderName = currentSpeechProvider.value.name
-  const currentProviderDisplayName = currentSpeechProvider.value.display_name
+  const currentProviderName = current.name
+  const currentProviderDisplayName = current.display_name
   try {
     await invoke('save_speech_provider_config', {
       config: {
-        provider_name: currentSpeechProvider.value.name,
-        enabled: currentSpeechProvider.value.config.enabled,
-        api_key: currentSpeechProvider.value.config.api_key,
-        model: currentSpeechProvider.value.config.model.trim(),
-        base_url: currentSpeechProvider.value.config.base_url || null,
-        voice: currentSpeechProvider.value.config.voice.trim(),
-        audio_format: currentSpeechProvider.value.config.audio_format.trim().toLowerCase(),
+        provider_name: current.name,
+        enabled: current.config.enabled,
+        api_key: current.config.api_key,
+        model: current.config.model.trim(),
+        base_url: current.config.base_url || null,
+        voice: current.config.voice.trim(),
+        audio_format: current.config.audio_format.trim().toLowerCase(),
       },
     })
     await loadSpeechProviderConfigs()
@@ -976,26 +977,27 @@ const saveCurrentSpeechProvider = async () => {
 }
 
 const testCurrentSpeechProvider = async () => {
-  if (!isTauriEnv() || !currentSpeechProvider.value) return
+  const current = currentSpeechProvider.value
+  if (!isTauriEnv() || !current) return
   isTestingSpeechProvider.value = true
   speechTestResult.value = null
   try {
     const result = await invoke<ApiTestResponse>('test_speech_provider', {
       config: {
-        provider_name: currentSpeechProvider.value.name,
+        provider_name: current.name,
         enabled: true,
-        api_key: currentSpeechProvider.value.config.api_key,
-        model: currentSpeechProvider.value.config.model.trim(),
-        base_url: currentSpeechProvider.value.config.base_url || null,
-        voice: currentSpeechProvider.value.config.voice.trim(),
-        audio_format: currentSpeechProvider.value.config.audio_format.trim().toLowerCase(),
+        api_key: current.config.api_key,
+        model: current.config.model.trim(),
+        base_url: current.config.base_url || null,
+        voice: current.config.voice.trim(),
+        audio_format: current.config.audio_format.trim().toLowerCase(),
       },
     })
     speechTestResult.value = result
     if (result.success) {
-      showToast(`${currentSpeechProvider.value.display_name} ${t('settings.speechConfig.connectionSuccess')}`, 'info')
+      showToast(`${current.display_name} ${t('settings.speechConfig.connectionSuccess')}`, 'info')
     } else {
-      showToast(`${currentSpeechProvider.value.display_name} ${t('settings.speechConfig.connectionFailed')}`, 'error')
+      showToast(`${current.display_name} ${t('settings.speechConfig.connectionFailed')}`, 'error')
     }
   } catch (error: any) {
     const errMsg = getErrorMessage(error)
@@ -1006,8 +1008,8 @@ const testCurrentSpeechProvider = async () => {
       raw_response: null,
       request_payload: null,
       error: errMsg,
-      provider: currentSpeechProvider.value.name,
-      model: currentSpeechProvider.value.config.model,
+      provider: current.name,
+      model: current.config.model,
     }
     showToast(`${t('settings.speechConfig.testFailed')}：${errMsg}`, 'error')
   } finally {
