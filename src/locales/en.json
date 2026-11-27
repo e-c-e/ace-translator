@@ -52,7 +52,8 @@
     "unsupportedAudioFormat": "Unsupported audio format: {format}",
     "showKnowledge": "Pronunciation & context",
     "hideKnowledge": "Hide explanation",
-    "aiKnowledgeNote": "AI-generated reference; not based on live web search."
+    "aiKnowledgeNote": "AI-generated reference; not based on live web search.",
+    "knowledgeLoading": "Gathering pronunciation and meaning…"
   },
   "settings": {
     "title": "Settings",

@@ -118,7 +118,8 @@
             </CardHeader>
 
             <CardContent :ref="(el: any) => setContentRef(provider, el)"
-              class="space-y-2 py-3 max-h-80 overflow-y-auto">
+              class="space-y-2 overflow-y-auto py-3 scrollbar-visible"
+              :class="getKnowledgeState(provider).open ? 'max-h-[420px]' : 'max-h-80'">
               <Alert v-if="getProviderCardState(provider).error" variant="destructive" class="py-2">
                 <AlertDescription>
                   {{ getProviderCardState(provider).error || t('translator.translationFailed') }}
@@ -154,14 +155,27 @@
                 <Alert v-if="getKnowledgeState(provider).error" variant="destructive" class="py-2">
                   <AlertDescription>{{ getKnowledgeState(provider).error }}</AlertDescription>
                 </Alert>
-                <div
-                  v-if="getKnowledgeState(provider).open && getKnowledgeState(provider).content"
-                  class="space-y-2 rounded-md border bg-muted/30 p-3"
-                >
-                  <p class="text-[11px] text-muted-foreground">{{ t('translator.aiKnowledgeNote') }}</p>
-                  <p class="whitespace-pre-wrap wrap-break-word text-sm leading-relaxed">
-                    {{ getKnowledgeState(provider).content }}
-                  </p>
+                <div v-if="getKnowledgeState(provider).open" class="rounded-md border bg-muted/30">
+                  <div class="flex items-center justify-between gap-2 border-b px-3 py-1.5">
+                    <span class="text-[11px] text-muted-foreground">{{ t('translator.aiKnowledgeNote') }}</span>
+                    <Button
+                      v-if="getKnowledgeState(provider).content"
+                      variant="ghost"
+                      size="sm"
+                      class="h-6 shrink-0 px-2 text-[11px]"
+                      @click="copyText(getKnowledgeState(provider).content)"
+                    >
+                      {{ t('common.copy') }}
+                    </Button>
+                  </div>
+                  <div class="max-h-64 overflow-y-auto p-3 scrollbar-visible">
+                    <p v-if="getKnowledgeState(provider).loading" class="text-sm text-muted-foreground">
+                      {{ t('translator.knowledgeLoading') }}
+                    </p>
+                    <p class="whitespace-pre-wrap wrap-break-word text-sm leading-relaxed">
+                      {{ getKnowledgeState(provider).content }}
+                    </p>
+                  </div>
                 </div>
               </div>
             </CardContent>

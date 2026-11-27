@@ -52,7 +52,8 @@
     "unsupportedAudioFormat": "不支持播放该音频格式：{format}",
     "showKnowledge": "音标与知识解读",
     "hideKnowledge": "收起解读",
-    "aiKnowledgeNote": "AI 生成的参考解读，不代表实时联网检索结果。"
+    "aiKnowledgeNote": "AI 生成的参考解读，不代表实时联网检索结果。",
+    "knowledgeLoading": "正在整理音标与释义…"
   },
   "settings": {
     "title": "设置",

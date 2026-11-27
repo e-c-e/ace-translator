@@ -336,7 +336,7 @@ async fn request_knowledge_explanation(
     let response = if config.provider_name == "claude" {
         let payload = json!({
             "model": config.model,
-            "max_tokens": 1200,
+            "max_tokens": 700,
             "system": crate::config::prompts::KNOWLEDGE_SYSTEM_PROMPT,
             "messages": [{ "role": "user", "content": user_prompt }]
         });
