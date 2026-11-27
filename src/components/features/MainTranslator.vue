@@ -163,7 +163,7 @@
                       variant="ghost"
                       size="sm"
                       class="h-6 shrink-0 px-2 text-[11px]"
-                      @click="copyText(getKnowledgeState(provider).content)"
+                      @click="copyText(plainKnowledge(getKnowledgeState(provider).content))"
                     >
                       {{ t('common.copy') }}
                     </Button>
@@ -173,7 +173,7 @@
                       {{ t('translator.knowledgeLoading') }}
                     </p>
                     <p class="whitespace-pre-wrap wrap-break-word text-sm leading-relaxed">
-                      {{ getKnowledgeState(provider).content }}
+                      {{ plainKnowledge(getKnowledgeState(provider).content) }}
                     </p>
                   </div>
                 </div>
@@ -489,6 +489,15 @@ const getProviderCardState = (provider: ProviderInfo) => {
     model: provider.config.model || provider.available_models[0] || '',
   }
 }
+
+// 模型偶尔会输出 Markdown 标记，这里统一转成纯文本展示
+const plainKnowledge = (text: string) =>
+  text
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/__(.+?)__/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/^\s*[-*]\s+/gm, '· ')
 
 const getKnowledgeState = (provider: ProviderInfo): KnowledgeState => {
   return knowledgeStates.value[providerKey(provider)] || {
