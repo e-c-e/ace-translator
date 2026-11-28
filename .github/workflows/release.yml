@@ -114,15 +114,20 @@ jobs:
           retryAttempts: 2
           args: ${{ matrix.args }} --ignore-version-mismatches
 
-      - name: Publish mirror-aware updater manifest
-        if: matrix.platform == 'ubuntu-22.04' && startsWith(github.ref, 'refs/tags/')
+
+  finalize-updater-manifest:
+    name: Mirror updater manifest
+    needs: build-and-release
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Rewrite download URLs to mirror
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
-          tag="v${version}"
           mkdir -p /tmp/upd
-          gh release download "$tag" --pattern latest.json --dir /tmp/upd --clobber
+          gh release download "$RELEASE_TAG" --pattern latest.json --dir /tmp/upd --clobber
           node -e '
             const fs = require("fs");
             const file = "/tmp/upd/latest.json";
@@ -135,4 +140,4 @@ jobs:
             }
             fs.writeFileSync(file, JSON.stringify(manifest, null, 2));
           '
-          gh release upload "$tag" /tmp/upd/latest.json --clobber
+          gh release upload "$RELEASE_TAG" /tmp/upd/latest.json --clobber
