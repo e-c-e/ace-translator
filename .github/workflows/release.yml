@@ -125,9 +125,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
         run: |
           mkdir -p /tmp/upd
-          gh release download "$RELEASE_TAG" --pattern latest.json --dir /tmp/upd --clobber
+          gh release download "$RELEASE_TAG" --repo "$REPO" --pattern latest.json --dir /tmp/upd --clobber
           node -e '
             const fs = require("fs");
             const file = "/tmp/upd/latest.json";
@@ -140,4 +141,4 @@ jobs:
             }
             fs.writeFileSync(file, JSON.stringify(manifest, null, 2));
           '
-          gh release upload "$RELEASE_TAG" /tmp/upd/latest.json --clobber
+          gh release upload "$RELEASE_TAG" --repo "$REPO" /tmp/upd/latest.json --clobber
