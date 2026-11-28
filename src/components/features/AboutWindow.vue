@@ -86,9 +86,12 @@
           </p>
 
           <!-- Error message -->
-          <p v-if="updateState.error" class="mt-2 text-xs text-center text-destructive">
+          <p v-if="updateState.error" class="mt-2 text-xs text-center whitespace-pre-line text-destructive">
             {{ updateState.error }}
           </p>
+          <Button v-if="updateState.error" variant="outline" class="mt-2 w-full" @click="openDownloadPage">
+            {{ t('about.update.openDownloadPage') }}
+          </Button>
 
           <!-- Network proxy for update requests -->
           <div class="mt-3 space-y-1">
@@ -303,6 +306,18 @@ async function checkForUpdates() {
     showToast(t('about.update.checkFailed'), 'error')
   } finally {
     updateState.checking = false
+  }
+}
+
+const DOWNLOAD_PAGE = 'https://github.com/e-c-e/ace-translator/releases/latest'
+
+async function openDownloadPage() {
+  try {
+    const { openUrl } = await import('@tauri-apps/plugin-opener')
+    await openUrl(DOWNLOAD_PAGE)
+  } catch (e) {
+    console.error('打开下载页失败', e)
+    window.open(DOWNLOAD_PAGE, '_blank')
   }
 }
 

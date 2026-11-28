@@ -345,7 +345,8 @@
       "proxyLabel": "网络代理（可选）",
       "proxyHint": "已自动读取系统代理；若更新失败可手动填写，例如 http://127.0.0.1:7897",
       "proxyPlaceholder": "http://127.0.0.1:7897",
-      "proxyInUse": "当前使用代理：{proxy}"
+      "proxyInUse": "当前使用代理：{proxy}",
+      "openDownloadPage": "在浏览器中打开下载页"
     }
   }
 }

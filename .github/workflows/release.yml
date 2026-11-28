@@ -113,3 +113,26 @@ jobs:
           generateReleaseNotes: true
           retryAttempts: 2
           args: ${{ matrix.args }} --ignore-version-mismatches
+
+      - name: Publish mirror-aware updater manifest
+        if: matrix.platform == 'ubuntu-22.04' && startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          tag="v${version}"
+          mkdir -p /tmp/upd
+          gh release download "$tag" --pattern latest.json --dir /tmp/upd --clobber
+          node -e '
+            const fs = require("fs");
+            const file = "/tmp/upd/latest.json";
+            const manifest = JSON.parse(fs.readFileSync(file, "utf8"));
+            for (const key of Object.keys(manifest.platforms || {})) {
+              const url = manifest.platforms[key].url;
+              if (typeof url === "string" && url.startsWith("https://github.com/")) {
+                manifest.platforms[key].url = "https://ghfast.top/" + url;
+              }
+            }
+            fs.writeFileSync(file, JSON.stringify(manifest, null, 2));
+          '
+          gh release upload "$tag" /tmp/upd/latest.json --clobber

@@ -345,7 +345,8 @@
       "proxyLabel": "Network proxy (optional)",
       "proxyHint": "System proxy is detected automatically; set it manually if updates fail, e.g. http://127.0.0.1:7897",
       "proxyPlaceholder": "http://127.0.0.1:7897",
-      "proxyInUse": "Using proxy: {proxy}"
+      "proxyInUse": "Using proxy: {proxy}",
+      "openDownloadPage": "Open download page in browser"
     }
   }
 }
