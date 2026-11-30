@@ -125,11 +125,11 @@
       "model": "语音模型",
       "modelPlaceholder": "请输入模型 ID（例如：mimo-v2-tts）",
       "voice": "音色 Voice",
-      "voicePlaceholder": "请输入 voice（例如：mimo_default）",
+      "voicePlaceholder": "请输入 voice（例如：mimo_default / zh-CN-XiaoxiaoNeural）",
       "audioFormat": "音频格式",
       "audioFormatPlaceholder": "请输入格式（例如：wav）",
       "baseUrl": "语音 API 地址",
-      "baseUrlHint": "默认使用服务商的语音接口（chat/completions 或 audio/speech）。",
+      "baseUrlHint": "默认使用服务商自带的语音接口（chat/completions、audio/speech 或 interactions）。",
       "saveConfig": "保存配置",
       "testConnection": "测试连接",
       "connectionSuccess": "连接成功",
@@ -143,7 +143,7 @@
       "enableValidationVoice": "启用前请先填写 voice。",
       "enableValidationAudioFormat": "启用前请先填写音频格式。",
       "enableValidationBaseUrl": "启用前请先填写语音 API 地址。",
-      "enableValidationBaseUrlFormat": "语音 API 地址格式无效，请使用 http(s):// 开头。",
+      "enableValidationBaseUrlFormat": "语音 API 地址格式无效，请使用 http(s):// 或 ws(s):// 开头。",
       "enableValidationApiKey": "启用前请先填写 API Key。"
     },
     "permissions": {

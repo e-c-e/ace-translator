@@ -963,10 +963,14 @@ pub async fn synthesize_speech(
     let response = speech::synthesize_openai_speech(&active_provider, text.trim()).await;
     if response.success {
         if let Some(audio_base64) = response.audio_base64 {
+            let audio_format = providers::speech_output_format(
+                &active_provider.provider_name,
+                &active_provider.audio_format,
+            );
             return Ok(SpeechSynthesisResult {
                 provider: active_provider.provider_name,
                 model: active_provider.model,
-                audio_format: active_provider.audio_format,
+                audio_format,
                 audio_base64,
             });
         }

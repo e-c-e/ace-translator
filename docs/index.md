@@ -26,7 +26,7 @@ features:
   - title: 🧪 模型测速与配置优化
     details: 支持按服务商进行多模型测速对比，测速模型列表可缓存复用，便于快速找到速度与效果更合适的模型。
   - title: 🔊 独立 TTS 语音播放
-    details: 翻译服务与语音服务解耦，可单独配置 TTS 服务商（已支持小米 MiMo 与智谱 GLM-TTS），支持原文与译文一键播放。
+    details: 翻译服务与语音服务解耦，可单独配置 TTS 服务商（小米 MiMo、智谱 GLM-TTS、Google Gemini TTS，以及免费的微软 Edge 朗读与本地 OpenAI 兼容 TTS），支持原文与译文一键播放。
   - title: ⚡ 本地语言检测 + 流式翻译
     details: 语言识别优先走本地 whatlang，减少额外网络请求；翻译过程支持流式返回，首屏反馈更快。
   - title: 🛡️ 本地安全与轻量性能

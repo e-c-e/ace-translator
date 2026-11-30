@@ -25,6 +25,10 @@ pub enum SpeechProtocol {
     ChatAudio,
     /// OpenAI audio/speech 专用接口，直接返回二进制音频
     AudioSpeech,
+    /// Google Gemini interactions 接口，JSON 返回 base64 WAV 音频
+    GeminiInteractions,
+    /// 微软 Edge 朗读 WebSocket 接口，返回 MP3 音频
+    EdgeReadAloud,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -52,6 +56,17 @@ pub const DEFAULT_XIAOMI_TTS_MODEL: &str = "mimo-v2-tts";
 pub const DEFAULT_XIAOMI_TTS_VOICE: &str = "mimo_default";
 pub const DEFAULT_ZHIPU_TTS_MODEL: &str = "glm-tts";
 pub const DEFAULT_ZHIPU_TTS_VOICE: &str = "tongtong";
+pub const DEFAULT_GEMINI_TTS_MODEL: &str = "gemini-3.8-flash-tts";
+pub const DEFAULT_GEMINI_TTS_VOICE: &str = "Kore";
+/// Edge 朗读不使用 model 字段，这里仅作为界面占位
+pub const DEFAULT_EDGE_TTS_MODEL: &str = "edge-tts";
+pub const DEFAULT_EDGE_TTS_VOICE: &str = "zh-CN-XiaoxiaoNeural";
+pub const DEFAULT_EDGE_AUDIO_FORMAT: &str = "mp3";
+pub const DEFAULT_EDGE_TTS_BASE_URL: &str =
+    "https://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1";
+pub const DEFAULT_LOCAL_TTS_MODEL: &str = "kokoro";
+pub const DEFAULT_LOCAL_TTS_VOICE: &str = "af_heart";
+pub const DEFAULT_LOCAL_TTS_BASE_URL: &str = "http://localhost:8880/v1/audio/speech";
 pub const DEFAULT_TTS_AUDIO_FORMAT: &str = "wav";
 
 /// 智谱 AI 配置
@@ -355,6 +370,36 @@ pub const SPEECH_PROVIDER_PRESETS: &[SpeechProviderPreset] = &[
         api_key_optional: false,
         protocol: SpeechProtocol::AudioSpeech,
     },
+    SpeechProviderPreset {
+        id: "gemini",
+        display_name: "Google Gemini TTS",
+        default_model: DEFAULT_GEMINI_TTS_MODEL,
+        default_base_url: Some("https://generativelanguage.googleapis.com/v1beta/interactions"),
+        default_voice: DEFAULT_GEMINI_TTS_VOICE,
+        default_audio_format: DEFAULT_TTS_AUDIO_FORMAT,
+        api_key_optional: false,
+        protocol: SpeechProtocol::GeminiInteractions,
+    },
+    SpeechProviderPreset {
+        id: "edge",
+        display_name: "微软 Edge 朗读",
+        default_model: DEFAULT_EDGE_TTS_MODEL,
+        default_base_url: Some(DEFAULT_EDGE_TTS_BASE_URL),
+        default_voice: DEFAULT_EDGE_TTS_VOICE,
+        default_audio_format: DEFAULT_EDGE_AUDIO_FORMAT,
+        api_key_optional: true,
+        protocol: SpeechProtocol::EdgeReadAloud,
+    },
+    SpeechProviderPreset {
+        id: "local",
+        display_name: "本地 TTS（OpenAI 兼容）",
+        default_model: DEFAULT_LOCAL_TTS_MODEL,
+        default_base_url: Some(DEFAULT_LOCAL_TTS_BASE_URL),
+        default_voice: DEFAULT_LOCAL_TTS_VOICE,
+        default_audio_format: DEFAULT_EDGE_AUDIO_FORMAT,
+        api_key_optional: true,
+        protocol: SpeechProtocol::AudioSpeech,
+    },
 ];
 
 pub fn preset_by_id(provider_name: &str) -> Option<&'static ProviderPreset> {
@@ -416,4 +461,15 @@ pub fn speech_protocol_for_provider(provider_name: &str) -> SpeechProtocol {
     speech_preset_by_id(provider_name)
         .map(|preset| preset.protocol)
         .unwrap_or(SpeechProtocol::ChatAudio)
+}
+
+/// 该服务商实际返回的音频格式，用于前端选择播放 MIME。
+pub fn speech_output_format(provider_name: &str, audio_format: &str) -> String {
+    match speech_protocol_for_provider(provider_name) {
+        // Gemini TTS 只输出 WAV / 裸 PCM，统一按 WAV 播放
+        SpeechProtocol::GeminiInteractions => "wav".to_string(),
+        // Edge 朗读固定返回 24kHz MP3
+        SpeechProtocol::EdgeReadAloud => "mp3".to_string(),
+        _ => audio_format.to_string(),
+    }
 }

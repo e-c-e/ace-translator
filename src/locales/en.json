@@ -125,11 +125,11 @@
       "model": "Speech Model",
       "modelPlaceholder": "Enter model ID (e.g. mimo-v2-tts)",
       "voice": "Voice",
-      "voicePlaceholder": "Enter voice (e.g. mimo_default)",
+      "voicePlaceholder": "Enter voice (e.g. mimo_default / zh-CN-XiaoxiaoNeural)",
       "audioFormat": "Audio Format",
       "audioFormatPlaceholder": "Enter format (e.g. wav)",
       "baseUrl": "Speech API URL",
-      "baseUrlHint": "Defaults to the provider's speech endpoint (chat/completions or audio/speech).",
+      "baseUrlHint": "Defaults to the provider's speech endpoint (chat/completions, audio/speech, or interactions).",
       "saveConfig": "Save Configuration",
       "testConnection": "Test Connection",
       "connectionSuccess": "Connection successful",
@@ -143,7 +143,7 @@
       "enableValidationVoice": "Please enter voice before enabling.",
       "enableValidationAudioFormat": "Please enter audio format before enabling.",
       "enableValidationBaseUrl": "Please enter speech API URL before enabling.",
-      "enableValidationBaseUrlFormat": "Invalid speech API URL format. Please use http(s):// prefix.",
+      "enableValidationBaseUrlFormat": "Invalid speech API URL format. Please use http(s):// or ws(s):// prefix.",
       "enableValidationApiKey": "Please enter API Key before enabling."
     },
     "permissions": {

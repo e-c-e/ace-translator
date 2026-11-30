@@ -817,7 +817,8 @@ const canEnableSpeechProvider = (provider: SpeechProviderInfo) => {
     return false
   }
 
-  if (!resolvedBaseUrl.startsWith('http://') && !resolvedBaseUrl.startsWith('https://')) {
+  const supportedSchemes = ['http://', 'https://', 'ws://', 'wss://']
+  if (!supportedSchemes.some(scheme => resolvedBaseUrl.startsWith(scheme))) {
     showToast(t('settings.speechConfig.enableValidationBaseUrlFormat'), 'error')
     return false
   }

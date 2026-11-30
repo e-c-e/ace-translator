@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.0] - 2026-11-30
+
+### Added
+
+- Google Gemini TTS speech provider preset (`gemini-3.8-flash-tts`), calling the Gemini `interactions` API with `x-goog-api-key` auth and returning WAV audio.
+- Microsoft Edge read-aloud speech provider (`edge`): free, keyless WebSocket synthesis with `zh-CN-XiaoxiaoNeural` as the default voice. Unofficial endpoint; some networks get HTTP 403 during the handshake (observed in the current dev environment), so it may need a different network to work.
+- Local OpenAI-compatible TTS preset (`local`), defaulting to `http://localhost:8880/v1/audio/speech` (Kokoro-FastAPI) with API key optional.
+
+### Changed
+
+- Gemini TTS requests use a 120s timeout to accommodate slower long-text synthesis.
+- Speech base URLs now accept `ws://` / `wss://` in addition to `http(s)://`.
+
 ## [0.1.0] - 2026-11-30
 
 ### Added

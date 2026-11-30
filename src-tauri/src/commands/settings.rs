@@ -154,10 +154,13 @@ fn validate_speech_provider_enable_config(
             )
         })?;
 
-    if !base_url.starts_with("http://") && !base_url.starts_with("https://") {
+    if !["http://", "https://", "ws://", "wss://"]
+        .iter()
+        .any(|scheme| base_url.starts_with(scheme))
+    {
         return Err(error_codes::with_code(
             error_codes::INVALID_SPEECH_PROVIDER_CONFIG,
-            "语音 API 地址格式无效，请使用 http(s):// 开头",
+            "语音 API 地址格式无效，请使用 http(s):// 或 ws(s):// 开头",
         ));
     }
 

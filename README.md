@@ -8,8 +8,8 @@ Ace Translator 是一个基于 **Tauri 2 + Vue 3 + Rust** 的桌面 AI 翻译工
 
 ## 当前版本
 
-当前版本：`v0.1.0`  
-主要升级：语音服务商扩展至智谱 GLM-TTS，语音请求按服务商协议分流。
+当前版本：`v0.2.0`  
+主要升级：语音服务商扩展至 Gemini TTS、免费 Edge 朗读与本地 OpenAI 兼容 TTS。
 
 ## 核心特性
 
@@ -17,7 +17,7 @@ Ace Translator 是一个基于 **Tauri 2 + Vue 3 + Rust** 的桌面 AI 翻译工
 - 单服务商启用策略：同一时刻仅一个翻译服务商生效，避免冲突。
 - 模型自由输入：`model / base_url` 不限制预设选项。
 - 模型测速：支持多模型对比，列表可缓存并复用。
-- 独立 TTS 模块：语音服务与翻译服务解耦，当前预置小米 MiMo TTS 与智谱 GLM-TTS。
+- 独立 TTS 模块：语音服务与翻译服务解耦，预置小米 MiMo TTS、智谱 GLM-TTS、Google Gemini TTS，以及免费的微软 Edge 朗读 / 本地 OpenAI 兼容 TTS。
 - 原文/译文播放：支持一键语音合成播放与停止。
 - 音标与知识解读：在译文下按需查看英语音标、翻译用法及相关领域概念说明；内容由当前 AI 服务商生成，不代表实时联网检索结果。
 - 本地语言检测：优先使用 `whatlang`，减少额外网络请求。
@@ -39,6 +39,9 @@ Ace Translator 是一个基于 **Tauri 2 + Vue 3 + Rust** 的桌面 AI 翻译工
 
 - Xiaomi MiMo TTS（`mimo-v2-tts`，chat/completions + audio）
 - Zhipu GLM-TTS（`glm-tts`，audio/speech）
+- Google Gemini TTS（`gemini-3.8-flash-tts`，interactions）
+- 微软 Edge 朗读（免费、无需 API Key，WebSocket，非官方接口）
+- 本地 TTS（OpenAI 兼容 `audio/speech`，如 Kokoro-FastAPI / GPT-SoVITS / IndexTTS，无需 API Key）
 
 > 说明：预置仅包含服务商名称、默认模型和默认地址。  
 > API Key、模型、地址等最终以用户配置为准。
@@ -140,11 +143,15 @@ pnpm tauri build
 
 在设置页启用一个语音服务商并填写：
 
-- `api_key`
-- `model`
+- `api_key`（Edge 朗读、本地 TTS 可留空）
+- `model`（Edge 朗读不使用该字段，保留默认值即可）
 - `base_url`
-- `voice`
+- `voice`（Edge 朗读填神经音色名，如 `zh-CN-XiaoxiaoNeural`）
 - `audio_format`
+
+本地 TTS 需先在本地启动 OpenAI 兼容服务，默认地址为 `http://localhost:8880/v1/audio/speech`（Kokoro-FastAPI 默认端口），也可改成其他自建服务地址。
+
+> 说明：微软 Edge 朗读属于非官方免费接口，微软侧存在风控，部分网络会在握手阶段直接返回 403（当前开发环境实测如此）。遇到失败请切换到其他语音服务商。
 
 ### 自定义服务商
 
