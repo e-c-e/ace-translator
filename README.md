@@ -8,8 +8,8 @@ Ace Translator 是一个基于 **Tauri 2 + Vue 3 + Rust** 的桌面 AI 翻译工
 
 ## 当前版本
 
-当前版本：`v0.0.2`  
-主要升级：OpenAI 协议统一、独立 TTS、原文/译文播放、本地语言检测提速。
+当前版本：`v0.1.0`  
+主要升级：语音服务商扩展至智谱 GLM-TTS，语音请求按服务商协议分流。
 
 ## 核心特性
 
@@ -17,7 +17,7 @@ Ace Translator 是一个基于 **Tauri 2 + Vue 3 + Rust** 的桌面 AI 翻译工
 - 单服务商启用策略：同一时刻仅一个翻译服务商生效，避免冲突。
 - 模型自由输入：`model / base_url` 不限制预设选项。
 - 模型测速：支持多模型对比，列表可缓存并复用。
-- 独立 TTS 模块：语音服务与翻译服务解耦，当前预置小米 TTS。
+- 独立 TTS 模块：语音服务与翻译服务解耦，当前预置小米 MiMo TTS 与智谱 GLM-TTS。
 - 原文/译文播放：支持一键语音合成播放与停止。
 - 音标与知识解读：在译文下按需查看英语音标、翻译用法及相关领域概念说明；内容由当前 AI 服务商生成，不代表实时联网检索结果。
 - 本地语言检测：优先使用 `whatlang`，减少额外网络请求。
@@ -37,7 +37,8 @@ Ace Translator 是一个基于 **Tauri 2 + Vue 3 + Rust** 的桌面 AI 翻译工
 
 语音服务商预置：
 
-- Xiaomi MiMo TTS
+- Xiaomi MiMo TTS（`mimo-v2-tts`，chat/completions + audio）
+- Zhipu GLM-TTS（`glm-tts`，audio/speech）
 
 > 说明：预置仅包含服务商名称、默认模型和默认地址。  
 > API Key、模型、地址等最终以用户配置为准。

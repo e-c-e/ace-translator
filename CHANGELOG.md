@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.1.0] - 2026-11-30
+
+### Added
+
+- Zhipu GLM-TTS speech provider preset (`glm-tts`): calls the OpenAI-compatible `audio/speech` endpoint and plays the returned binary audio.
+
+### Changed
+
+- Speech requests are dispatched per provider protocol: `chat/completions` with an `audio` field (Xiaomi MiMo) or `audio/speech` with binary responses (Zhipu GLM-TTS).
+
+> Versions 0.0.3–0.0.9 shipped before this file was kept up to date; see GitHub Releases for their notes.
+
 ## [0.0.2] - 2026-03-23
 
 ### Added

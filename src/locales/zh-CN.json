@@ -129,7 +129,7 @@
       "audioFormat": "音频格式",
       "audioFormatPlaceholder": "请输入格式（例如：wav）",
       "baseUrl": "语音 API 地址",
-      "baseUrlHint": "默认使用 OpenAI 兼容 chat/completions 地址。",
+      "baseUrlHint": "默认使用服务商的语音接口（chat/completions 或 audio/speech）。",
       "saveConfig": "保存配置",
       "testConnection": "测试连接",
       "connectionSuccess": "连接成功",

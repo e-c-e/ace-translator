@@ -19,6 +19,14 @@ pub struct ProviderPreset {
     pub api_key_optional: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SpeechProtocol {
+    /// OpenAI 兼容 chat/completions + audio 字段，JSON 返回 base64 音频
+    ChatAudio,
+    /// OpenAI audio/speech 专用接口，直接返回二进制音频
+    AudioSpeech,
+}
+
 #[derive(Debug, Clone, Copy)]
 pub struct SpeechProviderPreset {
     pub id: &'static str,
@@ -28,6 +36,7 @@ pub struct SpeechProviderPreset {
     pub default_voice: &'static str,
     pub default_audio_format: &'static str,
     pub api_key_optional: bool,
+    pub protocol: SpeechProtocol,
 }
 
 /// 默认的智谱模型
@@ -41,6 +50,8 @@ pub const DEFAULT_OLLAMA_MODEL: &str = "llama3.2";
 pub const DEFAULT_CLAUDE_MODEL: &str = "claude-3-5-haiku-latest";
 pub const DEFAULT_XIAOMI_TTS_MODEL: &str = "mimo-v2-tts";
 pub const DEFAULT_XIAOMI_TTS_VOICE: &str = "mimo_default";
+pub const DEFAULT_ZHIPU_TTS_MODEL: &str = "glm-tts";
+pub const DEFAULT_ZHIPU_TTS_VOICE: &str = "tongtong";
 pub const DEFAULT_TTS_AUDIO_FORMAT: &str = "wav";
 
 /// 智谱 AI 配置
@@ -323,15 +334,28 @@ pub const PROVIDER_PRESETS: &[ProviderPreset] = &[
 ];
 
 /// 预置语音服务商（与翻译服务商解耦）
-pub const SPEECH_PROVIDER_PRESETS: &[SpeechProviderPreset] = &[SpeechProviderPreset {
-    id: "xiaomi",
-    display_name: "小米 MiMo TTS",
-    default_model: DEFAULT_XIAOMI_TTS_MODEL,
-    default_base_url: Some("https://api.xiaomimimo.com/v1/chat/completions"),
-    default_voice: DEFAULT_XIAOMI_TTS_VOICE,
-    default_audio_format: DEFAULT_TTS_AUDIO_FORMAT,
-    api_key_optional: false,
-}];
+pub const SPEECH_PROVIDER_PRESETS: &[SpeechProviderPreset] = &[
+    SpeechProviderPreset {
+        id: "xiaomi",
+        display_name: "小米 MiMo TTS",
+        default_model: DEFAULT_XIAOMI_TTS_MODEL,
+        default_base_url: Some("https://api.xiaomimimo.com/v1/chat/completions"),
+        default_voice: DEFAULT_XIAOMI_TTS_VOICE,
+        default_audio_format: DEFAULT_TTS_AUDIO_FORMAT,
+        api_key_optional: false,
+        protocol: SpeechProtocol::ChatAudio,
+    },
+    SpeechProviderPreset {
+        id: "zhipu",
+        display_name: "智谱 GLM-TTS",
+        default_model: DEFAULT_ZHIPU_TTS_MODEL,
+        default_base_url: Some("https://open.bigmodel.cn/api/paas/v4/audio/speech"),
+        default_voice: DEFAULT_ZHIPU_TTS_VOICE,
+        default_audio_format: DEFAULT_TTS_AUDIO_FORMAT,
+        api_key_optional: false,
+        protocol: SpeechProtocol::AudioSpeech,
+    },
+];
 
 pub fn preset_by_id(provider_name: &str) -> Option<&'static ProviderPreset> {
     PROVIDER_PRESETS
@@ -386,4 +410,10 @@ pub fn speech_default_voice_for_provider(provider_name: &str) -> Option<&'static
 
 pub fn speech_default_audio_format_for_provider(provider_name: &str) -> Option<&'static str> {
     speech_preset_by_id(provider_name).map(|preset| preset.default_audio_format)
+}
+
+pub fn speech_protocol_for_provider(provider_name: &str) -> SpeechProtocol {
+    speech_preset_by_id(provider_name)
+        .map(|preset| preset.protocol)
+        .unwrap_or(SpeechProtocol::ChatAudio)
 }

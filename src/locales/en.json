@@ -129,7 +129,7 @@
       "audioFormat": "Audio Format",
       "audioFormatPlaceholder": "Enter format (e.g. wav)",
       "baseUrl": "Speech API URL",
-      "baseUrlHint": "Defaults to an OpenAI-compatible chat/completions endpoint.",
+      "baseUrlHint": "Defaults to the provider's speech endpoint (chat/completions or audio/speech).",
       "saveConfig": "Save Configuration",
       "testConnection": "Test Connection",
       "connectionSuccess": "Connection successful",
