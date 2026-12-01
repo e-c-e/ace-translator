@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.2] - 2026-12-01
+
+### Changed
+
+- "Test connection" for local speech endpoints now appends an actionable hint (service not started or wrong port) instead of only the raw socket error.
+
 ## [0.2.1] - 2026-12-01
 
 ### Fixed

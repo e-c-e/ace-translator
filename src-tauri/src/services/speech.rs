@@ -291,6 +291,30 @@ pub async fn synthesize_openai_speech(
     }
 }
 
+/// 本地/内网语音服务连不上时，补一句可操作的中文提示。
+pub fn local_endpoint_error_hint(
+    status_code: u16,
+    base_url: Option<&str>,
+    error: Option<String>,
+) -> Option<String> {
+    let Some(error) = error else {
+        return None;
+    };
+    let Some(base_url) = base_url else {
+        return Some(error);
+    };
+    if status_code != 0 || !crate::services::http_client::is_local_endpoint(base_url) {
+        return Some(error);
+    }
+
+    let hint = if error.contains("10061") || error.to_ascii_lowercase().contains("refused") {
+        "本地语音服务未启动或端口不正确"
+    } else {
+        "无法连接本地语音服务"
+    };
+    Some(format!("{error}\n提示：{hint}（{base_url}）"))
+}
+
 async fn synthesize_edge_read_aloud(
     config: &SpeechProviderConfig,
     text: &str,

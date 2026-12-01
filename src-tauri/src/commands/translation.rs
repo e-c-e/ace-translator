@@ -962,12 +962,6 @@ pub async fn synthesize_speech(
         ));
     }
 
-    let is_local_endpoint = active_provider
-        .base_url
-        .as_deref()
-        .map(crate::services::http_client::is_local_endpoint)
-        .unwrap_or(false);
-
     let response = speech::synthesize_openai_speech(&active_provider, text.trim()).await;
     if response.success {
         if let Some(audio_base64) = response.audio_base64 {
@@ -984,17 +978,18 @@ pub async fn synthesize_speech(
         }
     }
 
-    let mut error_message = response.error.unwrap_or_else(|| {
+    let error_message = speech::local_endpoint_error_hint(
+        response.status_code,
+        active_provider.base_url.as_deref(),
+        response.error,
+    )
+    .unwrap_or_else(|| {
         if response.status_code == 0 {
             "语音合成请求失败".to_string()
         } else {
             format!("语音合成失败（HTTP {}）", response.status_code)
         }
     });
-    if is_local_endpoint && response.status_code == 0 {
-        let base_url = active_provider.base_url.unwrap_or_default();
-        error_message = format!("{error_message}（无法连接 {base_url}，请确认本地语音服务已启动）");
-    }
 
     Err(error_codes::with_code(
         error_codes::SPEECH_SYNTHESIS_FAILED,

@@ -903,6 +903,11 @@ pub async fn test_speech_provider(config: SpeechProviderConfig) -> Result<ApiTes
     let response =
         speech::synthesize_openai_speech(&provider_config, "你好，这是一条语音合成连通性测试。")
             .await;
+    let error = speech::local_endpoint_error_hint(
+        response.status_code,
+        provider_config.base_url.as_deref(),
+        response.error,
+    );
 
     Ok(ApiTestResponse {
         success: response.success,
@@ -910,7 +915,7 @@ pub async fn test_speech_provider(config: SpeechProviderConfig) -> Result<ApiTes
         response_time_ms: response.response_time_ms,
         raw_response: response.raw_response,
         request_payload: Some(response.request_payload),
-        error: response.error,
+        error,
         provider: provider_name,
         model,
     })
