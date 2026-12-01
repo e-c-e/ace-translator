@@ -25,11 +25,6 @@ pub struct OpenAIProvider {
 
 impl OpenAIProvider {
     pub fn new(config: &ProviderConfig) -> Self {
-        let client = Client::builder()
-            .timeout(Duration::from_secs(REQUEST_TIMEOUT))
-            .build()
-            .unwrap_or_default();
-
         let model = if config.model.trim().is_empty() {
             DEFAULT_MODEL.to_string()
         } else {
@@ -38,6 +33,10 @@ impl OpenAIProvider {
 
         let raw_base_url = config.base_url.as_deref().unwrap_or(DEFAULT_API_URL);
         let base_url = normalize_chat_completions_url(raw_base_url);
+        let client = crate::services::http_client::builder_for(&base_url)
+            .timeout(Duration::from_secs(REQUEST_TIMEOUT))
+            .build()
+            .unwrap_or_default();
 
         Self {
             client,

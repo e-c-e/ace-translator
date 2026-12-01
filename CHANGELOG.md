@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.1] - 2026-12-01
+
+### Fixed
+
+- Speech synthesis no longer rejects providers whose API key is optional (Edge read-aloud, local TTS) with "missing API Key".
+- Local and LAN endpoints bypass the system proxy, so `localhost` TTS/Ollama requests are no longer forwarded to a proxy (which returned HTTP 502 on Windows with Clash and similar tools).
+- Failed local-endpoint synthesis now reports a clear "cannot connect to local service" hint instead of a raw proxy error.
+
 ## [0.2.0] - 2026-11-30
 
 ### Added

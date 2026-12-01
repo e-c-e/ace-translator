@@ -3,7 +3,7 @@ use crate::config::providers::SpeechProtocol;
 use crate::services::edge_tts;
 use base64::{engine::general_purpose, Engine as _};
 use reqwest::header::CONTENT_TYPE;
-use reqwest::{Client, Response};
+use reqwest::Response;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::time::{Duration, Instant};
@@ -204,7 +204,7 @@ pub async fn synthesize_openai_speech(
         SpeechProtocol::GeminiInteractions => GEMINI_REQUEST_TIMEOUT_SECONDS,
         _ => REQUEST_TIMEOUT_SECONDS,
     };
-    let client = match Client::builder()
+    let client = match crate::services::http_client::builder_for(&request.url)
         .timeout(Duration::from_secs(timeout_seconds))
         .build()
     {

@@ -947,7 +947,9 @@ pub async fn synthesize_speech(
             "当前语音服务商缺少 API 地址配置",
         ));
     }
-    if active_provider.api_key.trim().is_empty() {
+    if providers::speech_requires_api_key(&active_provider.provider_name)
+        && active_provider.api_key.trim().is_empty()
+    {
         return Err(error_codes::with_code(
             error_codes::INVALID_SPEECH_PROVIDER_CONFIG,
             "当前语音服务商缺少 API Key 配置",
@@ -959,6 +961,12 @@ pub async fn synthesize_speech(
             "当前语音服务商缺少 voice 配置",
         ));
     }
+
+    let is_local_endpoint = active_provider
+        .base_url
+        .as_deref()
+        .map(crate::services::http_client::is_local_endpoint)
+        .unwrap_or(false);
 
     let response = speech::synthesize_openai_speech(&active_provider, text.trim()).await;
     if response.success {
@@ -976,13 +984,17 @@ pub async fn synthesize_speech(
         }
     }
 
-    let error_message = response.error.unwrap_or_else(|| {
+    let mut error_message = response.error.unwrap_or_else(|| {
         if response.status_code == 0 {
             "语音合成请求失败".to_string()
         } else {
             format!("语音合成失败（HTTP {}）", response.status_code)
         }
     });
+    if is_local_endpoint && response.status_code == 0 {
+        let base_url = active_provider.base_url.unwrap_or_default();
+        error_message = format!("{error_message}（无法连接 {base_url}，请确认本地语音服务已启动）");
+    }
 
     Err(error_codes::with_code(
         error_codes::SPEECH_SYNTHESIS_FAILED,

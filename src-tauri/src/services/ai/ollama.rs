@@ -35,7 +35,11 @@ pub struct OllamaProvider {
 
 impl OllamaProvider {
     pub fn new(config: &ProviderConfig) -> Self {
-        let client = Client::builder()
+        let base_url = config
+            .base_url
+            .clone()
+            .unwrap_or_else(|| DEFAULT_API_URL.to_string());
+        let client = crate::services::http_client::builder_for(&base_url)
             .timeout(Duration::from_secs(REQUEST_TIMEOUT))
             .build()
             .unwrap_or_default();
@@ -47,10 +51,7 @@ impl OllamaProvider {
             } else {
                 config.model.clone()
             },
-            base_url: config
-                .base_url
-                .clone()
-                .unwrap_or_else(|| DEFAULT_API_URL.to_string()),
+            base_url,
         }
     }
 

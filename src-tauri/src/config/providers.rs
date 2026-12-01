@@ -457,6 +457,13 @@ pub fn speech_default_audio_format_for_provider(provider_name: &str) -> Option<&
     speech_preset_by_id(provider_name).map(|preset| preset.default_audio_format)
 }
 
+/// 该服务商是否必须提供 API Key（自定义服务商默认必须提供）
+pub fn speech_requires_api_key(provider_name: &str) -> bool {
+    speech_preset_by_id(provider_name)
+        .map(|preset| !preset.api_key_optional)
+        .unwrap_or(true)
+}
+
 pub fn speech_protocol_for_provider(provider_name: &str) -> SpeechProtocol {
     speech_preset_by_id(provider_name)
         .map(|preset| preset.protocol)
@@ -471,5 +478,21 @@ pub fn speech_output_format(provider_name: &str, audio_format: &str) -> String {
         // Edge 朗读固定返回 24kHz MP3
         SpeechProtocol::EdgeReadAloud => "mp3".to_string(),
         _ => audio_format.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keyless_presets_do_not_require_api_key() {
+        assert!(!speech_requires_api_key("local"));
+        assert!(!speech_requires_api_key("edge"));
+        assert!(speech_requires_api_key("xiaomi"));
+        assert!(speech_requires_api_key("zhipu"));
+        assert!(speech_requires_api_key("gemini"));
+        // 自定义服务商默认需要 Key
+        assert!(speech_requires_api_key("my-custom-tts"));
     }
 }

@@ -4,5 +4,6 @@ pub mod database;
 pub mod edge_tts;
 pub mod encryption;
 pub mod hotkey;
+pub mod http_client;
 pub mod logger;
 pub mod speech;
