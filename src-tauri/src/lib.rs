@@ -46,6 +46,10 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            None,
+        ))
         .setup(|app| {
             crate::app_info!("开始初始化应用...");
 
@@ -328,6 +332,8 @@ pub fn run() {
             commands::system::clear_logs,
             commands::system::get_app_info,
             commands::system::get_system_proxy,
+            commands::system::get_autostart_enabled,
+            commands::system::set_autostart_enabled,
             commands::system::enable_dev_mode,
             commands::system::get_translation_history,
             commands::system::delete_history_entry,

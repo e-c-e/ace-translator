@@ -487,6 +487,14 @@
             <p class="text-xs text-muted-foreground">{{ t('settings.basic.themeHint') }}</p>
           </div>
 
+          <div class="flex items-center justify-between gap-4 rounded-md border p-3">
+            <div class="space-y-1">
+              <Label>{{ t('settings.basic.autostart') }}</Label>
+              <p class="text-xs text-muted-foreground">{{ t('settings.basic.autostartHint') }}</p>
+            </div>
+            <Switch :model-value="autostartEnabled" :disabled="autostartBusy"
+              @update:model-value="toggleAutostart" />
+          </div>
 
         </CardContent>
       </Card>
@@ -541,6 +549,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import LanguageSelector from '../common/LanguageSelector.vue'
 import { showToast } from '@/lib/toast'
 import { isTauriEnv } from '@/utils/env'
+import { applyThemeClass } from '@/utils/theme'
 import { parseBackendError } from '@/utils/backendError'
 import { getFromStorage, saveToStorage } from '@/services/storage'
 import { supportedLocales, saveLocale, type SupportedLocale } from '@/locales'
@@ -645,6 +654,8 @@ const activeSpeechProvider = ref('xiaomi')
 const isSavingSpeechProvider = ref(false)
 const isTestingSpeechProvider = ref(false)
 const speechTestResult = ref<ApiTestResponse | null>(null)
+const autostartEnabled = ref(false)
+const autostartBusy = ref(false)
 
 const MODEL_BENCHMARK_CACHE_KEY = 'provider-model-benchmark-cache-v1'
 
@@ -730,16 +741,7 @@ const currentSpeechProvider = computed(() => {
   return speechProviders.value.find(p => p.name === activeSpeechProvider.value)
 })
 
-const applyThemeClass = (theme: string) => {
-  if (theme === 'dark') {
-    document.documentElement.classList.add('dark')
-  } else {
-    document.documentElement.classList.remove('dark')
-  }
-}
-
-const loadProviderConfigs = async (): Promise<void> => {
-  if (!isTauriEnv()) return
+const loadProviderConfigs = async (): Promise<void> => {  if (!isTauriEnv()) return
   try {
     const configs = await invoke<ProviderInfo[]>('get_provider_configs')
     providers.value = configs
@@ -1195,6 +1197,27 @@ const openPermissionHelper = async () => {
 
 
 
+const loadAutostartState = async () => {
+  if (!isTauriEnv()) return
+  try {
+    autostartEnabled.value = await invoke<boolean>('get_autostart_enabled')
+  } catch (error) {
+    console.error('Failed to read autostart state:', error)
+  }
+}
+
+const toggleAutostart = async (enabled: boolean) => {
+  autostartBusy.value = true
+  try {
+    autostartEnabled.value = await invoke<boolean>('set_autostart_enabled', { enabled })
+  } catch (error) {
+    const errMsg = getErrorMessage(error)
+    showToast(`${t('settings.basic.autostartFailed')}：${errMsg}`, 'error')
+  } finally {
+    autostartBusy.value = false
+  }
+}
+
 const loadSettings = async (): Promise<void> => {
   if (!isTauriEnv()) return
   try {
@@ -1353,6 +1376,7 @@ const initSettings = async () => {
       loadSettings(),
       loadProviderConfigs(),
       loadSpeechProviderConfigs(),
+      loadAutostartState(),
     ])
   } catch (error: any) {
     errorMessage.value = error.message || String(error)

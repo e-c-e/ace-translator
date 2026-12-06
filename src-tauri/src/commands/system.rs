@@ -457,6 +457,26 @@ pub fn get_system_proxy() -> Option<String> {
     }
 }
 
+/// 获取开机自启动状态
+#[tauri::command]
+pub fn get_autostart_enabled(app: AppHandle) -> Result<bool, String> {
+    use tauri_plugin_autostart::ManagerExt;
+    app.autolaunch().is_enabled().map_err(|e| e.to_string())
+}
+
+/// 开启/关闭开机自启动
+#[tauri::command]
+pub fn set_autostart_enabled(app: AppHandle, enabled: bool) -> Result<bool, String> {
+    use tauri_plugin_autostart::ManagerExt;
+    let manager = app.autolaunch();
+    if enabled {
+        manager.enable().map_err(|e| e.to_string())?;
+    } else {
+        manager.disable().map_err(|e| e.to_string())?;
+    }
+    manager.is_enabled().map_err(|e| e.to_string())
+}
+
 /// 获取应用信息（版本、开发者模式状态）
 #[tauri::command]
 pub fn get_app_info(state: tauri::State<'_, AppState>) -> AppInfo {

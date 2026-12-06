@@ -1,6 +1,6 @@
 [package]
 name = "ace-translator"
-version = "0.2.2"
+version = "0.2.3"
 description = "A Tauri App"
 authors = ["you"]
 edition = "2021"
@@ -40,6 +40,7 @@ lazy_static = "1.4"
 chrono = "0.4"
 whatlang = "0.16"
 tokio-tungstenite = { version = "0.21", features = ["rustls-tls-webpki-roots"] }
+tauri-plugin-autostart = "2"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 core-graphics = "0.23"

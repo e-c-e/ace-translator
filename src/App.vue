@@ -1,66 +1,77 @@
 <script setup lang="ts">
-import { onMounted } from 'vue';
+import { onMounted, onUnmounted, watch } from 'vue';
 import { useSettingsStore } from './stores/settings';
 import { isTauriEnv } from './utils/env';
 import { invoke } from '@tauri-apps/api/core';
-import { listen } from '@tauri-apps/api/event';
+import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import i18n from './locales';
 import type { Ref } from 'vue';
+import { applyThemeClass, normalizeTheme } from './utils/theme';
 import Toaster from './components/common/Toaster.vue';
 
 // Cast locale to Ref for type safety in non-legacy mode
 const locale = i18n.global.locale as unknown as Ref<string>;
 
 const settingsStore = useSettingsStore();
+const store = useSettingsStore();
 
-// Apply default theme immediately to avoid light flash before settings load
-if ((settingsStore.theme || 'dark') === 'dark') {
-  document.documentElement.classList.add('dark');
-} else {
-  document.documentElement.classList.remove('dark');
-}
+// Apply the stored theme before mount to avoid a flash; falls back to dark.
+applyThemeClass(store.theme);
 
-onMounted(async () => {
+// Keep the class in sync with the store, whichever window triggered the change.
+watch(
+  () => settingsStore.theme,
+  (theme) => applyThemeClass(theme),
+);
+
+let unlistenSettings: UnlistenFn | null = null;
+
+const syncFromBackend = async () => {
   if (!isTauriEnv()) return;
-  // 1. Load initial settings
   try {
     const settings: any = await invoke('get_settings');
-    if (settings) {
-      settingsStore.setTheme(settings.theme || 'dark');
-      settingsStore.setPrimaryTarget(settings.primary_target || 'zh-CN');
-      settingsStore.setSecondaryTarget(settings.secondary_target || 'en');
-      settingsStore.setLocale(settings.locale || 'zh-CN');
-      locale.value = settings.locale || 'zh-CN';
-
-      // Apply dark mode class to html element
-      if ((settings.theme || 'dark') === 'dark') {
-        document.documentElement.classList.add('dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-      }
-    }
+    if (!settings) return;
+    settingsStore.setTheme(normalizeTheme(settings.theme));
+    settingsStore.setPrimaryTarget(settings.primary_target || 'zh-CN');
+    settingsStore.setSecondaryTarget(settings.secondary_target || 'en');
+    settingsStore.setLocale(settings.locale || 'zh-CN');
+    locale.value = settings.locale || 'zh-CN';
+    applyThemeClass(settings.theme);
   } catch (error) {
     console.error('Failed to load settings:', error);
   }
+};
 
-  // 2. Listen for settings changes from other windows
-  await listen<any>('settings-changed', (event) => {
+// Windows that were hidden while the theme changed can miss the event,
+// so re-read settings whenever this window regains focus.
+const handleWindowActive = () => {
+  void syncFromBackend();
+};
+
+onMounted(async () => {
+  if (!isTauriEnv()) return;
+
+  unlistenSettings = await listen<any>('settings-changed', (event) => {
     const s = event.payload;
-    if (s) {
-      settingsStore.setTheme(s.theme || 'dark');
-      settingsStore.setPrimaryTarget(s.primary_target || 'zh-CN');
-      settingsStore.setSecondaryTarget(s.secondary_target || 'en');
-      settingsStore.setLocale(s.locale || 'zh-CN');
-      locale.value = s.locale || 'zh-CN';
-
-      // Sync dark mode class
-      if ((s.theme || 'dark') === 'dark') {
-        document.documentElement.classList.add('dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-      }
-    }
+    if (!s) return;
+    settingsStore.setTheme(normalizeTheme(s.theme));
+    settingsStore.setPrimaryTarget(s.primary_target || 'zh-CN');
+    settingsStore.setSecondaryTarget(s.secondary_target || 'en');
+    settingsStore.setLocale(s.locale || 'zh-CN');
+    locale.value = s.locale || 'zh-CN';
+    applyThemeClass(s.theme);
   });
+
+  await syncFromBackend();
+
+  window.addEventListener('focus', handleWindowActive);
+  document.addEventListener('visibilitychange', handleWindowActive);
+});
+
+onUnmounted(() => {
+  unlistenSettings?.();
+  window.removeEventListener('focus', handleWindowActive);
+  document.removeEventListener('visibilitychange', handleWindowActive);
 });
 </script>
 

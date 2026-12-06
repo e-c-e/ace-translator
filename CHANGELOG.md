@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.3] - 2026-12-06
+
+### Added
+
+- Launch-at-startup toggle in settings (uses the Tauri autostart plugin, no extra permissions needed).
+
+### Fixed
+
+- Theme now re-syncs from the backend whenever a window regains focus or visibility, so the popup translator no longer stays dark after switching to light mode (hidden windows could miss the `settings-changed` event).
+- Theme application is centralized in `src/utils/theme.ts` and also sets `color-scheme` so native controls follow the theme.
+
 ## [0.2.2] - 2026-12-01
 
 ### Changed
