@@ -487,6 +487,25 @@
             <p class="text-xs text-muted-foreground">{{ t('settings.basic.themeHint') }}</p>
           </div>
 
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <Label for="window-opacity">{{ t('settings.basic.windowOpacity') }}</Label>
+              <span class="text-xs tabular-nums text-muted-foreground">{{ settingsForm.windowOpacity }}%</span>
+            </div>
+            <input
+              id="window-opacity"
+              type="range"
+              :min="MIN_WINDOW_OPACITY_PERCENT"
+              max="100"
+              step="1"
+              :value="settingsForm.windowOpacity"
+              class="w-full cursor-pointer accent-primary"
+              @input="onWindowOpacityInput"
+              @change="onWindowOpacityChange"
+            />
+            <p class="text-xs text-muted-foreground">{{ t('settings.basic.windowOpacityHint') }}</p>
+          </div>
+
           <div class="flex items-center justify-between gap-4 rounded-md border p-3">
             <div class="space-y-1">
               <Label>{{ t('settings.basic.autostart') }}</Label>
@@ -549,7 +568,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import LanguageSelector from '../common/LanguageSelector.vue'
 import { showToast } from '@/lib/toast'
 import { isTauriEnv } from '@/utils/env'
-import { applyThemeClass } from '@/utils/theme'
+import { applyThemeClass, applyWindowOpacity, DEFAULT_WINDOW_OPACITY, MIN_WINDOW_OPACITY, normalizeWindowOpacity } from '@/utils/theme'
 import { parseBackendError } from '@/utils/backendError'
 import { getFromStorage, saveToStorage } from '@/services/storage'
 import { supportedLocales, saveLocale, type SupportedLocale } from '@/locales'
@@ -610,14 +629,20 @@ interface ApiTestResponse {
 
 interface SettingsForm {
   theme: 'light' | 'dark'
+  /** 窗口背景不透明度（百分比，30–100） */
+  windowOpacity: number
   primaryTarget: string
   secondaryTarget: string
   locale: SupportedLocale
 }
 
+const MIN_WINDOW_OPACITY_PERCENT = Math.round(MIN_WINDOW_OPACITY * 100)
+const DEFAULT_WINDOW_OPACITY_PERCENT = Math.round(DEFAULT_WINDOW_OPACITY * 100)
+
 const settingsStore = useSettingsStore()
 const settingsForm = ref<SettingsForm>({
   theme: 'dark',
+  windowOpacity: DEFAULT_WINDOW_OPACITY_PERCENT,
   primaryTarget: 'zh-CN',
   secondaryTarget: 'en',
   locale: 'zh-CN',
@@ -1223,15 +1248,18 @@ const loadSettings = async (): Promise<void> => {
   try {
     const loadedSettings: any = await invoke('get_settings')
     settingsForm.value.theme = loadedSettings.theme || 'dark'
+    settingsForm.value.windowOpacity = Math.round(normalizeWindowOpacity(loadedSettings.window_opacity) * 100)
     settingsForm.value.primaryTarget = loadedSettings.primary_target || 'zh-CN'
     settingsForm.value.secondaryTarget = loadedSettings.secondary_target || 'en'
     settingsForm.value.locale = loadedSettings.locale || (locale.value as SupportedLocale) || 'zh-CN'
     settingsStore.setTheme(settingsForm.value.theme)
+    settingsStore.setWindowOpacity(settingsForm.value.windowOpacity / 100)
     settingsStore.setPrimaryTarget(settingsForm.value.primaryTarget)
     settingsStore.setSecondaryTarget(settingsForm.value.secondaryTarget)
     settingsStore.setLocale(settingsForm.value.locale)
     locale.value = settingsForm.value.locale
     applyThemeClass(settingsForm.value.theme)
+    applyWindowOpacity(settingsForm.value.windowOpacity / 100)
   } catch (error: any) {
     const errMsg = error?.message || String(error)
     showToast(`${t('settings.loadFailed')}：${errMsg}`, 'error')
@@ -1245,6 +1273,7 @@ const saveSettings = async () => {
   }
   isSaving.value = true
   try {
+    const windowOpacity = normalizeWindowOpacity(settingsForm.value.windowOpacity / 100)
     await invoke('save_settings', {
       settings: {
         api_key: '', // Legacy support
@@ -1252,14 +1281,17 @@ const saveSettings = async () => {
         primary_target: settingsForm.value.primaryTarget,
         secondary_target: settingsForm.value.secondaryTarget,
         locale: settingsForm.value.locale,
+        window_opacity: windowOpacity,
       },
     })
     settingsStore.setTheme(settingsForm.value.theme)
+    settingsStore.setWindowOpacity(windowOpacity)
     settingsStore.setPrimaryTarget(settingsForm.value.primaryTarget)
     settingsStore.setSecondaryTarget(settingsForm.value.secondaryTarget)
     settingsStore.setLocale(settingsForm.value.locale)
     locale.value = settingsForm.value.locale
     applyThemeClass(settingsForm.value.theme)
+    applyWindowOpacity(windowOpacity)
     showToast(t('settings.saved'), 'info')
   } catch (error: any) {
     const errMsg = error?.message || String(error)
@@ -1282,6 +1314,25 @@ const saveSecondaryTarget = async (lang: string) => {
 const updateTheme = async (theme: 'light' | 'dark') => {
   settingsForm.value.theme = theme
   applyThemeClass(theme)
+  await saveSettings()
+}
+
+const readWindowOpacityPercent = (event: Event): number | null => {
+  const value = Number((event.target as HTMLInputElement).value)
+  return Number.isFinite(value) ? Math.round(normalizeWindowOpacity(value / 100) * 100) : null
+}
+
+// 拖动时实时预览，松开后再持久化到后端
+const onWindowOpacityInput = (event: Event) => {
+  const percent = readWindowOpacityPercent(event)
+  if (percent === null) return
+  settingsForm.value.windowOpacity = percent
+}
+
+const onWindowOpacityChange = async (event: Event) => {
+  const percent = readWindowOpacityPercent(event)
+  if (percent === null) return
+  settingsForm.value.windowOpacity = percent
   await saveSettings()
 }
 
@@ -1323,6 +1374,11 @@ watch(
   (theme) => applyThemeClass(theme),
 )
 
+watch(
+  () => settingsForm.value.windowOpacity,
+  (percent) => applyWindowOpacity(percent / 100),
+)
+
 // 切换服务商时清除测试结果
 watch(activeProvider, () => {
   testResult.value = null
@@ -1337,11 +1393,13 @@ watch(activeSpeechProvider, () => {
 const resetDefaults = async () => {
   settingsForm.value = {
     theme: 'dark',
+    windowOpacity: DEFAULT_WINDOW_OPACITY_PERCENT,
     primaryTarget: 'zh-CN',
     secondaryTarget: 'en',
     locale: 'zh-CN',
   }
   applyThemeClass(settingsForm.value.theme)
+  applyWindowOpacity(settingsForm.value.windowOpacity / 100)
   await saveSettings()
   showToast(t('settings.basic.defaultsRestored'), 'info')
 }

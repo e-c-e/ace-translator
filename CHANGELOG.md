@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.4] - 2026-12-20
+
+### Added
+
+- Adjustable window transparency: all windows (main, settings, history, logs, about, permissions) now render a semi-transparent background, so the desktop shows through while text and controls stay opaque. A "Window opacity" slider in Settings → Basic adjusts it live (30%–100%, default 85%) and persists the value in the database. Dropdowns, dialogs and switch thumbs stay opaque enough to remain legible at low opacity.
+
 ## [0.2.3] - 2026-12-06
 
 ### Added

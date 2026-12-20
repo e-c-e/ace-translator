@@ -105,6 +105,8 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --color-background: var(--background);
+  --color-background-solid: var(--background-solid);
+  --color-overlay: var(--overlay);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
@@ -139,19 +141,27 @@
 
 :root {
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
+  /* 窗口背景不透明度（0.3–1），由「设置 → 窗口不透明度」实时写入 */
+  --window-opacity: 0.85;
+  /* 浮层（下拉菜单、弹窗）始终保持较高遮挡度，避免下层内容透出干扰阅读 */
+  --floating-opacity: calc(0.8 + 0.2 * var(--window-opacity));
+  --background-solid: oklch(1 0 0);
+  --background: oklch(1 0 0 / var(--window-opacity));
+  --overlay: oklch(1 0 0 / var(--floating-opacity));
   --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
+  /* 卡片与浅色底层同色，不再叠加不透明度，保持整体通透 */
+  --card: oklch(1 0 0 / 0);
   --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
+  --popover: oklch(1 0 0 / var(--floating-opacity));
   --popover-foreground: oklch(0.145 0 0);
   --primary: oklch(0.205 0 0);
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
+  /* 次级/弱化底色改为低透明度叠加层，避免与外层背景叠加后变得不透明 */
+  --secondary: oklch(0 0 0 / 0.03);
   --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
+  --muted: oklch(0 0 0 / 0.03);
   --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
+  --accent: oklch(0 0 0 / 0.03);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
@@ -173,19 +183,22 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
+  --background-solid: oklch(0.145 0 0);
+  --background: oklch(0.145 0 0 / var(--window-opacity));
+  --overlay: oklch(0.145 0 0 / var(--floating-opacity));
   --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
+  /* 卡片/次级底色改为低透明度白色叠加层，叠加在背景上时颜色与原先的实色一致 */
+  --card: oklch(1 0 0 / 0.07);
   --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
+  --popover: oklch(0.205 0 0 / var(--floating-opacity));
   --popover-foreground: oklch(0.985 0 0);
   --primary: oklch(0.922 0 0);
   --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
+  --secondary: oklch(1 0 0 / 0.145);
   --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
+  --muted: oklch(1 0 0 / 0.145);
   --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
+  --accent: oklch(1 0 0 / 0.145);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);

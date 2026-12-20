@@ -13,6 +13,22 @@ use reqwest::Url;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, State};
 
+const DEFAULT_WINDOW_OPACITY: f64 = 0.85;
+const MIN_WINDOW_OPACITY: f64 = 0.3;
+const MAX_WINDOW_OPACITY: f64 = 1.0;
+
+fn default_window_opacity() -> f64 {
+    DEFAULT_WINDOW_OPACITY
+}
+
+fn clamp_window_opacity(value: f64) -> f64 {
+    if value.is_finite() {
+        value.clamp(MIN_WINDOW_OPACITY, MAX_WINDOW_OPACITY)
+    } else {
+        DEFAULT_WINDOW_OPACITY
+    }
+}
+
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct AppSettings {
     pub api_key: String,
@@ -23,6 +39,9 @@ pub struct AppSettings {
     pub secondary_target: String,
     /// 界面语言
     pub locale: String,
+    /// 窗口背景不透明度（0.3–1.0），仅影响窗口背景，文字与控件保持不透明
+    #[serde(default = "default_window_opacity")]
+    pub window_opacity: f64,
 }
 
 /// 服务商信息（包括可选模型）
@@ -236,10 +255,12 @@ where
 pub async fn save_settings(
     app: AppHandle,
     state: State<'_, AppState>,
-    settings: AppSettings,
+    mut settings: AppSettings,
 ) -> Result<(), String> {
     // Encrypt API Key
     let encrypted_key = encrypt_api_key(&settings.api_key)?;
+
+    settings.window_opacity = clamp_window_opacity(settings.window_opacity);
 
     // Save to DB
     let queries = [
@@ -248,6 +269,7 @@ pub async fn save_settings(
         ("primary_target", settings.primary_target.clone()),
         ("secondary_target", settings.secondary_target.clone()),
         ("locale", settings.locale.clone()),
+        ("window_opacity", format!("{:.2}", settings.window_opacity)),
     ];
 
     for (key, value) in queries {
@@ -281,6 +303,11 @@ pub async fn get_settings(state: State<'_, AppState>) -> Result<AppSettings, Str
     let locale = get_val(&state.db, "locale")
         .await
         .unwrap_or_else(|| "zh-CN".to_string());
+    let window_opacity = get_val(&state.db, "window_opacity")
+        .await
+        .and_then(|value| value.parse::<f64>().ok())
+        .map(clamp_window_opacity)
+        .unwrap_or(DEFAULT_WINDOW_OPACITY);
 
     let api_key = if !encrypted_key.is_empty() {
         decrypt_api_key(&encrypted_key).unwrap_or_default()
@@ -294,6 +321,7 @@ pub async fn get_settings(state: State<'_, AppState>) -> Result<AppSettings, Str
         primary_target,
         secondary_target,
         locale,
+        window_opacity,
     })
 }
 

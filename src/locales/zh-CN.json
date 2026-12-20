@@ -160,6 +160,8 @@
       "themeLight": "浅色",
       "themeDark": "深色",
       "themeHint": "主题会同步到窗口并在启动时自动应用。",
+      "windowOpacity": "窗口不透明度",
+      "windowOpacityHint": "数值越小，窗口背景越透明（最低 30%）；仅背景透出桌面，文字与控件保持不透明。",
       "autostart": "开机自启动",
       "autostartHint": "开机后自动在后台运行，可通过全局快捷键唤起。",
       "autostartFailed": "设置开机自启动失败",

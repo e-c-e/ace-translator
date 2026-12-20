@@ -160,6 +160,8 @@
       "themeLight": "Light",
       "themeDark": "Dark",
       "themeHint": "Theme syncs to all windows and applies on startup.",
+      "windowOpacity": "Window opacity",
+      "windowOpacityHint": "Lower values make the window background more transparent (minimum 30%). Only the background lets the desktop show through; text and controls stay opaque.",
       "autostart": "Launch at startup",
       "autostartHint": "Runs in the background after sign-in; bring it up with the global hotkey.",
       "autostartFailed": "Failed to change launch-at-startup setting",

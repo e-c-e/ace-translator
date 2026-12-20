@@ -6,7 +6,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import i18n from './locales';
 import type { Ref } from 'vue';
-import { applyThemeClass, normalizeTheme } from './utils/theme';
+import { applyThemeClass, applyWindowOpacity, normalizeTheme, normalizeWindowOpacity } from './utils/theme';
 import Toaster from './components/common/Toaster.vue';
 
 // Cast locale to Ref for type safety in non-legacy mode
@@ -17,11 +17,16 @@ const store = useSettingsStore();
 
 // Apply the stored theme before mount to avoid a flash; falls back to dark.
 applyThemeClass(store.theme);
+applyWindowOpacity(store.windowOpacity);
 
 // Keep the class in sync with the store, whichever window triggered the change.
 watch(
   () => settingsStore.theme,
   (theme) => applyThemeClass(theme),
+);
+watch(
+  () => settingsStore.windowOpacity,
+  (opacity) => applyWindowOpacity(opacity),
 );
 
 let unlistenSettings: UnlistenFn | null = null;
@@ -32,11 +37,13 @@ const syncFromBackend = async () => {
     const settings: any = await invoke('get_settings');
     if (!settings) return;
     settingsStore.setTheme(normalizeTheme(settings.theme));
+    settingsStore.setWindowOpacity(normalizeWindowOpacity(settings.window_opacity));
     settingsStore.setPrimaryTarget(settings.primary_target || 'zh-CN');
     settingsStore.setSecondaryTarget(settings.secondary_target || 'en');
     settingsStore.setLocale(settings.locale || 'zh-CN');
     locale.value = settings.locale || 'zh-CN';
     applyThemeClass(settings.theme);
+    applyWindowOpacity(settings.window_opacity);
   } catch (error) {
     console.error('Failed to load settings:', error);
   }
@@ -55,11 +62,13 @@ onMounted(async () => {
     const s = event.payload;
     if (!s) return;
     settingsStore.setTheme(normalizeTheme(s.theme));
+    settingsStore.setWindowOpacity(normalizeWindowOpacity(s.window_opacity));
     settingsStore.setPrimaryTarget(s.primary_target || 'zh-CN');
     settingsStore.setSecondaryTarget(s.secondary_target || 'en');
     settingsStore.setLocale(s.locale || 'zh-CN');
     locale.value = s.locale || 'zh-CN';
     applyThemeClass(s.theme);
+    applyWindowOpacity(s.window_opacity);
   });
 
   await syncFromBackend();
